@@ -17,6 +17,7 @@
 ## Code in general
 - Prefer simple, readable code over clever code.
 - Prefer plain, step-by-step code over compact syntax. Use a normal `if` instead of `?? throw`.
+- Take naming seriously. Every name should make sense for this project and say what the thing is or does, using the words from the app, such as chore, todo and reminder. This applies to everything: files, classes, methods, variables, endpoints and database tables.
 - Use clear names, so the code needs few comments. Comments explain why, not what.
 - Keep methods and components small, with one clear job.
 - Don't add abstractions "for later". Wait until something needs them.
@@ -26,10 +27,12 @@
 ## Backend
 - .NET 10 with controllers. Never use minimal APIs.
 - Keep Microsoft and EF Core packages on version 10.x.
+- Use the built-in OpenAPI support with Scalar for API documentation, only in development. Never use Swashbuckle or Swagger UI.
 - Use controller → service → database, without repositories.
 - Controllers only handle HTTP: they call one service method and return the result.
 - Services contain the business rules, use the DbContext directly, and build the DTOs.
 - Never return database entities from the API. Use records as DTOs.
+- Return the DTO directly on success, without a wrapper. Use the status code to show the result: 200, 201 for created, 204 for no content.
 - Use async all the way for database and network calls, and pass on the CancellationToken.
 - Fetch only the data that's needed, and limit the length of lists.
 - Change the database only through EF Core migrations.
