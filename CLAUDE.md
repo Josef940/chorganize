@@ -17,6 +17,7 @@
 ## Code in general
 - Prefer simple, readable code over clever code.
 - Prefer plain, step-by-step code over compact syntax. Use a normal `if` instead of `?? throw`.
+- Take naming seriously. Every name should make sense for this project and say what the thing is or does, using the words from the app, such as chore, todo and reminder. This applies to everything: files, classes, methods, variables, endpoints and database tables.
 - Use clear names, so the code needs few comments. Comments explain why, not what.
 - Keep methods and components small, with one clear job.
 - Don't add abstractions "for later". Wait until something needs them.
