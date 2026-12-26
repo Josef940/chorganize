@@ -26,6 +26,7 @@
 ## Backend
 - .NET 10 with controllers. Never use minimal APIs.
 - Keep Microsoft and EF Core packages on version 10.x.
+- Use the built-in OpenAPI support with Scalar for API documentation, only in development. Never use Swashbuckle or Swagger UI.
 - Use controller → service → database, without repositories.
 - Controllers only handle HTTP: they call one service method and return the result.
 - Services contain the business rules, use the DbContext directly, and build the DTOs.
