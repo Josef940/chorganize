@@ -1,0 +1,65 @@
+# Chorganize
+
+## Structure
+- `web/` is the frontend: a separate React application, made with Vite.
+- `bff/` is the backend for frontend: a separate .NET application between `web/` and `api/`. Added together with login, not before.
+- `api/` is the backend: a .NET API that only returns JSON. It never creates HTML.
+- They only communicate over HTTP. Once the BFF exists, `web/` only calls `bff/`, and `bff/` forwards the calls to `api/`.
+- The BFF handles login with Keycloak (OIDC) and keeps the tokens on the server. The browser only gets a secure, HttpOnly session cookie, never a token.
+- The BFF contains no business rules. The API validates the access token itself on every call, and checks that users only reach their own data.
+
+## How we work
+- Do one small step at a time, then stop so I can look at it.
+- Don't add anything I haven't asked for. Suggest it instead.
+- Write complete code, with no exercises for me.
+- Ask before installing or changing anything outside this project.
+
+## Code in general
+- Prefer simple, readable code over clever code.
+- Prefer plain, step-by-step code over compact syntax. Use a normal `if` instead of `?? throw`.
+- Use clear names, so the code needs few comments. Comments explain why, not what.
+- Keep methods and components small, with one clear job.
+- Don't add abstractions "for later". Wait until something needs them.
+- Follow the patterns already in the project.
+- Never put passwords or keys in the code or in committed files.
+
+## Backend
+- .NET 10 with controllers. Never use minimal APIs.
+- Keep Microsoft and EF Core packages on version 10.x.
+- Use controller → service → database, without repositories.
+- Controllers only handle HTTP: they call one service method and return the result.
+- Services contain the business rules, use the DbContext directly, and build the DTOs.
+- Never return database entities from the API. Use records as DTOs.
+- Use async all the way for database and network calls, and pass on the CancellationToken.
+- Fetch only the data that's needed, and limit the length of lists.
+- Change the database only through EF Core migrations.
+- Fix nullable warnings properly. Don't silence them with `!`.
+
+### Saving
+- Services save their own changes: call `SaveChangesAsync` once, at the end of the public method. Controllers never save.
+- To combine two operations, move the shared work into methods that don't save, and let one public method save everything together.
+
+### Errors
+- Validate all input with attributes on the request, and let `[ApiController]` return the 400 response.
+- For expected errors, throw `HttpException` with an `HttpStatusCode` and a message. Don't create an exception class per error.
+- One central handler (`IExceptionHandler`) turns exceptions into ProblemDetails. Don't use try/catch in controllers.
+- Unexpected errors are logged and return a general 500 message, without internal details.
+
+## Frontend
+- React with Vite and strict TypeScript. No `any`.
+- Use function components, and organize files by feature.
+- Use TanStack Query to load and change API data. Don't load data with `useEffect` and `useState`.
+- Calculate values while rendering instead of storing them in extra state.
+- Handle loading, error and empty states wherever data is shown.
+- Use MUI components for the user interface. Change colors and spacing in the theme, and only write custom CSS when MUI can't do it.
+- Use real buttons, links and labels, and make everything work with a keyboard.
+- Make every page work on a phone.
+
+## Tests
+- Test behavior, not implementation details.
+- Every business rule gets a test. Every bug fix gets a test that would have caught it.
+- Backend: test the API against a real PostgreSQL database, not an in-memory one.
+- Frontend: find elements the way a user would, by label or role.
+
+## Before saying something is done
+- Run the tests, linter and build, and tell me the result.
