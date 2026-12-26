@@ -8,6 +8,15 @@
 - The BFF handles login with Keycloak (OIDC) and keeps the tokens on the server. The browser only gets a secure, HttpOnly session cookie, never a token.
 - The BFF contains no business rules. The API validates the access token itself on every call, and checks that users only reach their own data.
 
+## Setup on a new computer
+The passwords are not in git, so set them up once per computer. If the API says that the connection string `ChorganizeDatabase` is missing, step 3 has not been done.
+1. If `.env` doesn't exist, copy `.env.example` to `.env` and set a random password. Never overwrite an existing `.env`.
+2. Start the database from the repository folder: `docker compose up -d --wait`
+3. Save the connection string in user secrets from the `api/` folder, with the password from `.env`:
+   `dotnet user-secrets set "ConnectionStrings:ChorganizeDatabase" "Host=localhost;Port=5433;Database=chorganize;Username=chorganize;Password=<password from .env>"`
+
+The password in `.env` and in user secrets must be the same. Don't show it in the chat.
+
 ## How we work
 - Do one small step at a time, then stop so I can look at it.
 - Don't add anything I haven't asked for. Suggest it instead.
