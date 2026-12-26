@@ -31,6 +31,7 @@
 - Controllers only handle HTTP: they call one service method and return the result.
 - Services contain the business rules, use the DbContext directly, and build the DTOs.
 - Never return database entities from the API. Use records as DTOs.
+- Return the DTO directly on success, without a wrapper. Use the status code to show the result: 200, 201 for created, 204 for no content.
 - Use async all the way for database and network calls, and pass on the CancellationToken.
 - Fetch only the data that's needed, and limit the length of lists.
 - Change the database only through EF Core migrations.
