@@ -14,6 +14,7 @@ The passwords are not in git, so set them up once per computer. If the API says 
 2. Start the database from the repository folder: `docker compose up -d --wait`
 3. Save the connection string in user secrets from the `api/` folder, with the password from `.env`:
    `dotnet user-secrets set "ConnectionStrings:ChorganizeDatabase" "Host=localhost;Port=5433;Database=chorganize;Username=chorganize;Password=<password from .env>"`
+4. Install the project's tools and create the tables, also from the `api/` folder: `dotnet tool restore`, then `dotnet ef database update`
 
 The password in `.env` and in user secrets must be the same. Don't show it in the chat.
 
