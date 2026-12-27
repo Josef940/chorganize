@@ -1,3 +1,6 @@
 namespace Chorganize.Api;
 
-public record StatusResponse(string Status);
+public record StatusResponse
+{
+    public required string Status { get; init; }
+}

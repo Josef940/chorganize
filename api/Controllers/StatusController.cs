@@ -9,6 +9,6 @@ public class StatusController : ControllerBase
     [HttpGet]
     public ActionResult<StatusResponse> GetStatus()
     {
-        return Ok(new StatusResponse("ok"));
+        return Ok(new StatusResponse { Status = "ok" });
     }
 }

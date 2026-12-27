@@ -24,7 +24,16 @@ public class CreateChoreTests : IClassFixture<TestApi>
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var createdChore = await ReadChore(response);
-        Assert.Equal(new ChoreResponse(createdChore.Id, "Water plants", 5, IntervalUnit.Days, null, null), createdChore);
+        var expectedChore = new ChoreResponse
+        {
+            Id = createdChore.Id,
+            Name = "Water plants",
+            IntervalCount = 5,
+            IntervalUnit = IntervalUnit.Days,
+            LastCompletedOn = null,
+            DueOn = null
+        };
+        Assert.Equal(expectedChore, createdChore);
 
         var savedChore = await GetSavedChore(createdChore.Id);
         Assert.Equal("Water plants", savedChore.Name);

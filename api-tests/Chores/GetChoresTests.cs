@@ -44,13 +44,15 @@ public class GetChoresTests : IClassFixture<TestApi>, IAsyncLifetime
 
         var chores = await GetChores();
 
-        var expectedChore = new ChoreResponse(
-            chore.Id,
-            "Clean bedsheets",
-            3,
-            IntervalUnit.Weeks,
-            new DateOnly(2026, 12, 20),
-            new DateOnly(2027, 1, 10));
+        var expectedChore = new ChoreResponse
+        {
+            Id = chore.Id,
+            Name = "Clean bedsheets",
+            IntervalCount = 3,
+            IntervalUnit = IntervalUnit.Weeks,
+            LastCompletedOn = new DateOnly(2026, 12, 20),
+            DueOn = new DateOnly(2027, 1, 10)
+        };
         Assert.Equal(expectedChore, Assert.Single(chores));
     }
 

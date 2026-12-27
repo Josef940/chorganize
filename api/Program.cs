@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Chorganize.Api.Chores;
 using Chorganize.Api.Database;
+using Chorganize.Api.Errors;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -14,6 +15,8 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<ChorganizeDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<ChoreService>();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<ExceptionHandler>();
 
 var enumAsTextConverter = new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false);
 builder.Services.AddControllers()
@@ -23,6 +26,8 @@ builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.C
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
