@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using Chorganize.Api.Chores;
 using Chorganize.Api.Database;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
@@ -11,7 +13,13 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddDbContext<ChorganizeDbContext>(options => options.UseNpgsql(connectionString));
-builder.Services.AddControllers();
+builder.Services.AddScoped<ChoreService>();
+
+var enumAsTextConverter = new JsonStringEnumConverter(namingPolicy: null, allowIntegerValues: false);
+builder.Services.AddControllers()
+    .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(enumAsTextConverter));
+// The OpenAPI document doesn't use the controllers' JSON settings, so it needs the converter too.
+builder.Services.ConfigureHttpJsonOptions(options => options.SerializerOptions.Converters.Add(enumAsTextConverter));
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
