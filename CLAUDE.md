@@ -10,13 +10,13 @@
 
 ## Setup on a new computer
 The passwords are not in git, so set them up once per computer. If the API says that the connection string `ChorganizeDatabase` is missing, step 3 has not been done.
-1. If `.env` doesn't exist, copy `.env.example` to `.env` and set a random password. Never overwrite an existing `.env`.
-2. Start the database from the repository folder: `docker compose up -d --wait`
+1. If `.env` doesn't exist, copy `.env.example` to `.env` and set a random value for each password. Never overwrite an existing `.env`. The user fills in the Google ID and secret themselves, from their OAuth client in Google Cloud Console. Its redirect URI is `http://localhost:8180/realms/chorganize/broker/google/endpoint`.
+2. Start the database and Keycloak from the repository folder: `docker compose up -d --wait`
 3. Save the connection string in user secrets from the `api/` folder, with the password from `.env`:
    `dotnet user-secrets set "ConnectionStrings:ChorganizeDatabase" "Host=localhost;Port=5433;Database=chorganize;Username=chorganize;Password=<password from .env>"`
 4. Install the project's tools and create the tables, also from the `api/` folder: `dotnet tool restore`, then `dotnet ef database update`
 
-The password in `.env` and in user secrets must be the same. Don't show it in the chat.
+The database password in `.env` and in user secrets must be the same. Don't show passwords or secrets in the chat.
 
 ## How we work
 - Do one small step at a time, then stop so I can look at it.

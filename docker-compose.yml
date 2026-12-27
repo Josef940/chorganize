@@ -18,5 +18,27 @@ services:
       timeout: 5s
       retries: 10
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set it in .env, see .env.example}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Set it in .env, see .env.example}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?Set it in .env, see .env.example}
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - keycloak-data:/opt/keycloak/data
+      # The realm is only imported when it doesn't exist yet. Later changes to the file need a new keycloak-data volume.
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      # The Keycloak image has no curl, so this only checks that the port is open.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
 volumes:
   db-data:
+  keycloak-data:
