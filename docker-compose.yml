@@ -24,6 +24,7 @@ services:
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set it in .env, see .env.example}
+      KEYCLOAK_BFF_CLIENT_SECRET: ${KEYCLOAK_BFF_CLIENT_SECRET:?Set it in .env, see .env.example}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:?Set it in .env, see .env.example}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:?Set it in .env, see .env.example}
     ports:
@@ -39,6 +40,21 @@ services:
       timeout: 5s
       retries: 20
 
+  redis:
+    image: redis:8
+    # Saves every change to disk, so users stay logged in when Redis restarts.
+    command: redis-server --appendonly yes
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   db-data:
   keycloak-data:
+  redis-data:

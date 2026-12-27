@@ -6,17 +6,21 @@
 - `api/` is the backend: a .NET API that only returns JSON. It never creates HTML.
 - They only communicate over HTTP. Once the BFF exists, `web/` only calls `bff/`, and `bff/` forwards the calls to `api/`.
 - The BFF handles login with Keycloak (OIDC) and keeps the tokens on the server. The browser only gets a secure, HttpOnly session cookie, never a token.
+- The BFF keeps sessions and the keys that encrypt its cookie in Redis, never in memory, so it can run on several nodes.
 - The BFF contains no business rules. The API validates the access token itself on every call, and checks that users only reach their own data.
 
 ## Setup on a new computer
 The passwords are not in git, so set them up once per computer. If the API says that the connection string `ChorganizeDatabase` is missing, step 3 has not been done.
 1. If `.env` doesn't exist, copy `.env.example` to `.env` and set a random value for each password. Never overwrite an existing `.env`. The user fills in the Google ID and secret themselves, from their OAuth client in Google Cloud Console. Its redirect URI is `http://localhost:8180/realms/chorganize/broker/google/endpoint`.
-2. Start the database and Keycloak from the repository folder: `docker compose up -d --wait`
+2. Start the database, Keycloak and Redis from the repository folder: `docker compose up -d --wait`
 3. Save the connection string in user secrets from the `api/` folder, with the password from `.env`:
    `dotnet user-secrets set "ConnectionStrings:ChorganizeDatabase" "Host=localhost;Port=5433;Database=chorganize;Username=chorganize;Password=<password from .env>"`
-4. Install the project's tools and create the tables, also from the `api/` folder: `dotnet tool restore`, then `dotnet ef database update`
+4. Save the BFF's Keycloak secret in user secrets from the `bff/` folder, with the value of `KEYCLOAK_BFF_CLIENT_SECRET` from `.env`:
+   `dotnet user-secrets set "Keycloak:ClientSecret" "<KEYCLOAK_BFF_CLIENT_SECRET from .env>"`
+5. Make the browser trust the local HTTPS certificate: `dotnet dev-certs https --trust`
+6. Install the project's tools and create the tables, from the `api/` folder: `dotnet tool restore`, then `dotnet ef database update`
 
-The database password in `.env` and in user secrets must be the same. Don't show passwords or secrets in the chat.
+The database password and the BFF secret must be the same in `.env` and in user secrets. Don't show passwords or secrets in the chat.
 
 ## How we work
 - Do one small step at a time, then stop so I can look at it.
