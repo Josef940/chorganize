@@ -1,7 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using Chorganize.Api.Chores;
 using Chorganize.Api.Database.Entities;
 using Chorganize.Api.Database.EntityEnums;
@@ -12,11 +10,6 @@ namespace Chorganize.Api.Tests.Chores;
 
 public class CreateChoreTests : IClassFixture<TestApi>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
-    {
-        Converters = { new JsonStringEnumConverter() }
-    };
-
     private readonly TestApi _testApi;
 
     public CreateChoreTests(TestApi testApi)
@@ -31,7 +24,7 @@ public class CreateChoreTests : IClassFixture<TestApi>
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var createdChore = await ReadChore(response);
-        Assert.Equal(new ChoreResponse(createdChore.Id, "Water plants", 5, IntervalUnit.Days, null), createdChore);
+        Assert.Equal(new ChoreResponse(createdChore.Id, "Water plants", 5, IntervalUnit.Days, null, null), createdChore);
 
         var savedChore = await GetSavedChore(createdChore.Id);
         Assert.Equal("Water plants", savedChore.Name);
@@ -49,6 +42,7 @@ public class CreateChoreTests : IClassFixture<TestApi>
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var createdChore = await ReadChore(response);
         Assert.Equal(new DateOnly(2026, 12, 20), createdChore.LastCompletedOn);
+        Assert.Equal(new DateOnly(2027, 1, 10), createdChore.DueOn);
 
         var savedChore = await GetSavedChore(createdChore.Id);
         var completion = Assert.Single(savedChore.Completions);
@@ -84,6 +78,21 @@ public class CreateChoreTests : IClassFixture<TestApi>
         Assert.Equal(expectedStatusCode, response.StatusCode);
     }
 
+    [Theory]
+    [InlineData(1, HttpStatusCode.Created)]
+    [InlineData(2, HttpStatusCode.BadRequest)]
+    public async Task The_last_completed_date_can_be_at_most_one_day_ahead_of_utc(
+        int daysAheadOfUtc,
+        HttpStatusCode expectedStatusCode)
+    {
+        var lastCompletedOn = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(daysAheadOfUtc);
+
+        var response = await PostChore(
+            $$"""{ "name": "Clean bedsheets", "intervalCount": 3, "intervalUnit": "Weeks", "lastCompletedOn": "{{lastCompletedOn:yyyy-MM-dd}}" }""");
+
+        Assert.Equal(expectedStatusCode, response.StatusCode);
+    }
+
     private async Task<HttpResponseMessage> PostChore(string choreJson)
     {
         var client = _testApi.CreateClient();
@@ -94,7 +103,7 @@ public class CreateChoreTests : IClassFixture<TestApi>
     private static async Task<ChoreResponse> ReadChore(HttpResponseMessage response)
     {
         var chore = await response.Content.ReadFromJsonAsync<ChoreResponse>(
-            JsonOptions,
+            TestApi.JsonOptions,
             TestContext.Current.CancellationToken);
         Assert.NotNull(chore);
         return chore;

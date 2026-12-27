@@ -14,6 +14,20 @@ public class ChoresController : ControllerBase
         _choreService = choreService;
     }
 
+    [HttpGet]
+    [EndpointSummary("List chores")]
+    [EndpointDescription(
+        "Returns up to 200 chores, with the ones that are due first at the top. " +
+        "Chores that have never been completed are due now, so they come before all others.")]
+    [ProducesResponseType<List<ChoreResponse>>(
+        StatusCodes.Status200OK,
+        Description = "The chores, or an empty list if there are none.")]
+    public async Task<ActionResult<List<ChoreResponse>>> GetChores(CancellationToken cancellationToken)
+    {
+        var chores = await _choreService.GetChores(cancellationToken);
+        return Ok(chores);
+    }
+
     [HttpPost]
     [EndpointSummary("Create a chore")]
     [EndpointDescription(

@@ -19,5 +19,6 @@ public record CreateChoreRequest
     public required IntervalUnit IntervalUnit { get; init; }
 
     [Description("The date the chore was last completed. Leave it out if the chore is due now.")]
+    [NotInFuture]
     public DateOnly? LastCompletedOn { get; init; }
 }

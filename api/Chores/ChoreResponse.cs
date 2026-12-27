@@ -13,4 +13,6 @@ public record ChoreResponse(
     [property: Description("The unit that intervalCount is counted in.")]
     IntervalUnit IntervalUnit,
     [property: Description("The date the chore was last completed, or null if it has never been completed.")]
-    DateOnly? LastCompletedOn);
+    DateOnly? LastCompletedOn,
+    [property: Description("The date the chore is due, or null if it has never been completed and is due now.")]
+    DateOnly? DueOn);

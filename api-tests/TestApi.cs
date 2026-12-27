@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Chorganize.Api.Tests.Database;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -7,6 +9,11 @@ namespace Chorganize.Api.Tests;
 
 public class TestApi : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public static readonly JsonSerializerOptions JsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     public TestDatabase Database { get; } = new TestDatabase();
 
     public async ValueTask InitializeAsync()
