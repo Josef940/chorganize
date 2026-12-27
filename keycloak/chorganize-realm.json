@@ -4,6 +4,8 @@
   "enabled": true,
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
+  "ssoSessionIdleTimeout": 1209600,
+  "ssoSessionMaxLifespan": 7776000,
   "browserFlow": "google login",
   "firstBrokerLoginFlow": "first google login",
   "authenticationFlows": [

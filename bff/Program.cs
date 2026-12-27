@@ -1,9 +1,11 @@
+using Chorganize.Bff.Forwarding;
 using Chorganize.Bff.Sessions;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using StackExchange.Redis;
+using Yarp.ReverseProxy.Transforms;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +27,7 @@ builder.Services.AddControllers();
 builder.Services.AddStackExchangeRedisCache(options =>
     options.ConnectionMultiplexerFactory = () => Task.FromResult<IConnectionMultiplexer>(redis));
 builder.Services.AddSingleton<ITicketStore, SessionStore>();
+builder.Services.AddSingleton<TokenRefresher>();
 
 // Every BFF node needs the same encryption keys to read cookies that another node created.
 builder.Services.AddDataProtection()
@@ -39,6 +42,18 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Cookie.HttpOnly = true;
         options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
         options.Cookie.SameSite = SameSiteMode.Strict;
+
+        // The same as ssoSessionIdleTimeout in Keycloak, so both logins end after the same time without use.
+        options.ExpireTimeSpan = TimeSpan.FromDays(14);
+
+        // The default is a redirect to a login page, which doesn't work for calls made by the web app.
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        options.Events.OnValidatePrincipal = context =>
+            context.HttpContext.RequestServices.GetRequiredService<TokenRefresher>().RefreshIfNeeded(context);
     })
     .AddOpenIdConnect(options =>
     {
@@ -58,10 +73,18 @@ builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDef
     .Configure<ITicketStore>((options, sessionStore) => options.SessionStore = sessionStore);
 
 builder.Services.AddReverseProxy()
-    .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
+    .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
+    .AddTransforms(context =>
+    {
+        if (context.Route.RouteId == "api")
+        {
+            context.RequestTransforms.Add(new AccessTokenTransform());
+        }
+    });
 
 var app = builder.Build();
 
+app.UseMiddleware<CsrfHeaderCheck>();
 app.UseAuthentication();
 app.UseAuthorization();
 

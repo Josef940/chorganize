@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -22,18 +23,24 @@ public class TestBff : WebApplicationFactory<Program>, IAsyncLifetime
     // Longer than a cookie can be, so a test can tell whether the token ended up in the cookie.
     public static readonly string IdToken = new string('t', 10_000);
 
+    public const string AccessTokenFromLogin = "access-token-from-login";
+
     private const string TestLoginPath = "/test-login";
 
     public const string WebAppPage = "The web app";
     public const string ReceivedCookiePath = "/received-cookie";
 
     private readonly WebApplication _webApp = CreateWebApp();
+    private readonly WebApplication _api = TestApi.Create();
+    private readonly WebApplication _tokenEndpoint = TestTokenEndpoint.Create();
     private readonly RedisContainer _redisContainer = new RedisBuilder("redis:8").Build();
 
     public async ValueTask InitializeAsync()
     {
         await _redisContainer.StartAsync();
         await _webApp.StartAsync();
+        await _api.StartAsync();
+        await _tokenEndpoint.StartAsync();
     }
 
     public HttpClient CreateBrowser()
@@ -53,11 +60,25 @@ public class TestBff : WebApplicationFactory<Program>, IAsyncLifetime
         return response.Headers.GetValues("Set-Cookie").Single();
     }
 
+    public async Task<string> LogInAndGetCookie(
+        HttpClient browser,
+        TimeSpan accessTokenLifetime,
+        string refreshToken,
+        CancellationToken cancellationToken)
+    {
+        var lifetimeInSeconds = accessTokenLifetime.TotalSeconds.ToString(CultureInfo.InvariantCulture);
+        var response = await browser.GetAsync(
+            $"{TestLoginPath}?lifetimeInSeconds={lifetimeInSeconds}&refreshToken={refreshToken}",
+            cancellationToken);
+        return response.Headers.GetValues("Set-Cookie").Single().Split(';')[0];
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Redis", _redisContainer.GetConnectionString());
         builder.UseSetting("ReverseProxy:Clusters:web:Destinations:test:Address", _webApp.Urls.Single());
+        builder.UseSetting("ReverseProxy:Clusters:api:Destinations:test:Address", _api.Urls.Single());
         builder.UseSetting("Keycloak:Authority", "https://keycloak.test");
         builder.UseSetting("Keycloak:ClientSecret", "test-secret");
 
@@ -69,7 +90,8 @@ public class TestBff : WebApplicationFactory<Program>, IAsyncLifetime
                 options.Configuration = new OpenIdConnectConfiguration
                 {
                     AuthorizationEndpoint = KeycloakLoginUrl,
-                    EndSessionEndpoint = KeycloakLogoutUrl
+                    EndSessionEndpoint = KeycloakLogoutUrl,
+                    TokenEndpoint = _tokenEndpoint.Urls.Single()
                 };
             });
         });
@@ -79,6 +101,8 @@ public class TestBff : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         await _webApp.DisposeAsync();
+        await _api.DisposeAsync();
+        await _tokenEndpoint.DisposeAsync();
         await _redisContainer.DisposeAsync();
         GC.SuppressFinalize(this);
     }
@@ -128,12 +152,32 @@ public class TestBff : WebApplicationFactory<Program>, IAsyncLifetime
             var identity = new ClaimsIdentity(claims, "Test");
 
             var properties = new AuthenticationProperties();
-            properties.StoreTokens([new AuthenticationToken { Name = "id_token", Value = IdToken }]);
+            properties.StoreTokens(
+            [
+                new AuthenticationToken { Name = "id_token", Value = IdToken },
+                new AuthenticationToken { Name = "access_token", Value = AccessTokenFromLogin },
+                new AuthenticationToken { Name = "refresh_token", Value = GetRefreshToken(httpContext.Request) },
+                new AuthenticationToken { Name = "expires_at", Value = GetExpiresAt(httpContext.Request) }
+            ]);
 
             await httpContext.SignInAsync(
                 CookieAuthenticationDefaults.AuthenticationScheme,
                 new ClaimsPrincipal(identity),
                 properties);
+        }
+
+        private static string GetRefreshToken(HttpRequest request)
+        {
+            return request.Query["refreshToken"].FirstOrDefault()
+                ?? TestTokenEndpoint.ValidRefreshToken;
+        }
+
+        private static string GetExpiresAt(HttpRequest request)
+        {
+            var lifetimeInSeconds = request.Query["lifetimeInSeconds"].FirstOrDefault() ?? "300";
+            var expiresAt = DateTimeOffset.UtcNow.AddSeconds(
+                double.Parse(lifetimeInSeconds, CultureInfo.InvariantCulture));
+            return expiresAt.ToString("o", CultureInfo.InvariantCulture);
         }
     }
 }
