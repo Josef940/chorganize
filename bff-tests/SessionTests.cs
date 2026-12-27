@@ -61,7 +61,7 @@ public class SessionTests : IClassFixture<TestBff>
 
         Assert.Contains("; secure", setCookieHeader);
         Assert.Contains("; httponly", setCookieHeader);
-        Assert.Contains("; samesite=lax", setCookieHeader);
+        Assert.Contains("; samesite=strict", setCookieHeader);
         Assert.True(setCookieHeader.Length < TestBff.IdToken.Length);
     }
 

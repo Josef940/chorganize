@@ -7,6 +7,7 @@
 - They only communicate over HTTP. Once the BFF exists, `web/` only calls `bff/`, and `bff/` forwards the calls to `api/`.
 - The BFF handles login with Keycloak (OIDC) and keeps the tokens on the server. The browser only gets a secure, HttpOnly session cookie, never a token.
 - The BFF keeps sessions and the keys that encrypt its cookie in Redis, never in memory, so it can run on several nodes.
+- Follow RFC 10017 (OAuth 2.0 for Browser-Based Applications) for login, sessions and the BFF: https://www.rfc-editor.org/rfc/rfc10017
 - The BFF contains no business rules. The API validates the access token itself on every call, and checks that users only reach their own data.
 
 ## Setup on a new computer
@@ -19,6 +20,7 @@ The passwords are not in git, so set them up once per computer. If the API says 
    `dotnet user-secrets set "Keycloak:ClientSecret" "<KEYCLOAK_BFF_CLIENT_SECRET from .env>"`
 5. Make the browser trust the local HTTPS certificate: `dotnet dev-certs https --trust`
 6. Install the project's tools and create the tables, from the `api/` folder: `dotnet tool restore`, then `dotnet ef database update`
+7. Install the web app's packages from the `web/` folder: `npm install`
 
 The database password and the BFF secret must be the same in `.env` and in user secrets. Don't show passwords or secrets in the chat.
 

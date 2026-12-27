@@ -41,4 +41,11 @@ public class SessionController : ControllerBase
             Email = User.FindFirstValue("email")
         });
     }
+
+    // Without this, unknown /bff addresses would be forwarded to the web app and return a page.
+    [Route("{**unknownPath}")]
+    public IActionResult HandleUnknownPath()
+    {
+        return NotFound();
+    }
 }

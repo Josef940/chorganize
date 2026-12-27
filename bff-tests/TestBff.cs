@@ -24,11 +24,16 @@ public class TestBff : WebApplicationFactory<Program>, IAsyncLifetime
 
     private const string TestLoginPath = "/test-login";
 
+    public const string WebAppPage = "The web app";
+    public const string ReceivedCookiePath = "/received-cookie";
+
+    private readonly WebApplication _webApp = CreateWebApp();
     private readonly RedisContainer _redisContainer = new RedisBuilder("redis:8").Build();
 
     public async ValueTask InitializeAsync()
     {
         await _redisContainer.StartAsync();
+        await _webApp.StartAsync();
     }
 
     public HttpClient CreateBrowser()
@@ -52,6 +57,7 @@ public class TestBff : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Redis", _redisContainer.GetConnectionString());
+        builder.UseSetting("ReverseProxy:Clusters:web:Destinations:test:Address", _webApp.Urls.Single());
         builder.UseSetting("Keycloak:Authority", "https://keycloak.test");
         builder.UseSetting("Keycloak:ClientSecret", "test-secret");
 
@@ -72,8 +78,22 @@ public class TestBff : WebApplicationFactory<Program>, IAsyncLifetime
     public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
+        await _webApp.DisposeAsync();
         await _redisContainer.DisposeAsync();
         GC.SuppressFinalize(this);
+    }
+
+    // Stands in for the real web app, which the BFF forwards to.
+    private static WebApplication CreateWebApp()
+    {
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+
+        var webApp = builder.Build();
+        webApp.Map(ReceivedCookiePath, receivedCookie => receivedCookie.Run(httpContext =>
+            httpContext.Response.WriteAsync(httpContext.Request.Headers.Cookie.ToString())));
+        webApp.Run(httpContext => httpContext.Response.WriteAsync(WebAppPage));
+        return webApp;
     }
 
     private static HttpClient CreateBrowser(WebApplicationFactory<Program> node)
