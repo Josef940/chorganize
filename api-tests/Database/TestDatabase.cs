@@ -9,6 +9,8 @@ public class TestDatabase : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:18").Build();
 
+    public string ConnectionString => _container.GetConnectionString();
+
     public async ValueTask InitializeAsync()
     {
         await _container.StartAsync();
@@ -20,7 +22,7 @@ public class TestDatabase : IAsyncLifetime
     public ChorganizeDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<ChorganizeDbContext>()
-            .UseNpgsql(_container.GetConnectionString())
+            .UseNpgsql(ConnectionString)
             .Options;
 
         return new ChorganizeDbContext(options);
