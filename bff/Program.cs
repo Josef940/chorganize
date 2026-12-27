@@ -1,0 +1,71 @@
+using Chorganize.Bff.Sessions;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using StackExchange.Redis;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var keycloakClientSecret = builder.Configuration["Keycloak:ClientSecret"];
+if (string.IsNullOrWhiteSpace(keycloakClientSecret))
+{
+    throw new InvalidOperationException("The setting 'Keycloak:ClientSecret' is missing.");
+}
+
+var redisConnectionString = builder.Configuration.GetConnectionString("Redis");
+if (string.IsNullOrWhiteSpace(redisConnectionString))
+{
+    throw new InvalidOperationException("The connection string 'Redis' is missing.");
+}
+
+var redis = await ConnectionMultiplexer.ConnectAsync(redisConnectionString);
+
+builder.Services.AddControllers();
+builder.Services.AddStackExchangeRedisCache(options =>
+    options.ConnectionMultiplexerFactory = () => Task.FromResult<IConnectionMultiplexer>(redis));
+builder.Services.AddSingleton<ITicketStore, SessionStore>();
+
+// Every BFF node needs the same encryption keys to read cookies that another node created.
+builder.Services.AddDataProtection()
+    .SetApplicationName("chorganize-bff")
+    .PersistKeysToStackExchangeRedis(redis, "cookie-encryption-keys");
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        // Browsers only accept the __Host- prefix on secure cookies that belong to exactly this host.
+        options.Cookie.Name = "__Host-chorganize";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Strict;
+    })
+    .AddOpenIdConnect(options =>
+    {
+        options.Authority = builder.Configuration["Keycloak:Authority"];
+        options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
+        options.ClientId = "chorganize-bff";
+        options.ClientSecret = keycloakClientSecret;
+        options.ResponseType = OpenIdConnectResponseType.Code;
+        options.ResponseMode = OpenIdConnectResponseMode.Query;
+        options.Scope.Add("email");
+        options.MapInboundClaims = false;
+        options.SaveTokens = true;
+    });
+
+// Without a session store, the tokens would be saved inside the cookie and sent to the browser.
+builder.Services.AddOptions<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme)
+    .Configure<ITicketStore>((options, sessionStore) => options.SessionStore = sessionStore);
+
+builder.Services.AddReverseProxy()
+    .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"));
+
+var app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+app.MapReverseProxy();
+
+app.Run();
