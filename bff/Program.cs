@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+using Scalar.AspNetCore;
 using StackExchange.Redis;
 using Yarp.ReverseProxy.Transforms;
 
@@ -87,6 +88,18 @@ var app = builder.Build();
 app.UseMiddleware<CsrfHeaderCheck>();
 app.UseAuthentication();
 app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
+{
+    // Serves scalar-configuration.js.
+    app.MapStaticAssets();
+
+    // Shows the API's own documentation, but sends the calls through the BFF, which adds the access token.
+    app.MapScalarApiReference(options => options
+        .AddServer("/")
+        .WithDynamicBaseServerUrl()
+        .WithJavaScriptConfiguration("scalar-configuration.js"));
+}
 
 app.MapControllers();
 app.MapReverseProxy();
