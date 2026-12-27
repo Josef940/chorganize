@@ -31,7 +31,8 @@ services:
       - "127.0.0.1:8180:8080"
     volumes:
       - keycloak-data:/opt/keycloak/data
-      # The realm is only imported when it doesn't exist yet. Later changes to the file need a new keycloak-data volume.
+      # The realm is only imported when it doesn't exist yet, so later changes to the file don't reach an existing one.
+      # Don't recreate keycloak-data to import them: users would get new IDs and lose their chores.
       - ./keycloak:/opt/keycloak/data/import:ro
     healthcheck:
       # The Keycloak image has no curl, so this only checks that the port is open.

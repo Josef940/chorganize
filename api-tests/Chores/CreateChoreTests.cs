@@ -36,6 +36,7 @@ public class CreateChoreTests : IClassFixture<TestApi>
         Assert.Equal(expectedChore, createdChore);
 
         var savedChore = await GetSavedChore(createdChore.Id);
+        Assert.Equal(TestApi.UserId, savedChore.UserId);
         Assert.Equal("Water plants", savedChore.Name);
         Assert.Equal(5, savedChore.IntervalCount);
         Assert.Equal(IntervalUnit.Days, savedChore.IntervalUnit);
@@ -104,7 +105,7 @@ public class CreateChoreTests : IClassFixture<TestApi>
 
     private async Task<HttpResponseMessage> PostChore(string choreJson)
     {
-        var client = _testApi.CreateClient();
+        var client = _testApi.CreateLoggedInClient();
         var content = new StringContent(choreJson, System.Text.Encoding.UTF8, "application/json");
         return await client.PostAsync("/api/chores", content, TestContext.Current.CancellationToken);
     }

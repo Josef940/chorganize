@@ -2,6 +2,7 @@ using System.Net;
 using Chorganize.Api.Database;
 using Chorganize.Api.Database.Entities;
 using Chorganize.Api.Errors;
+using Chorganize.Api.Users;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -12,15 +13,20 @@ public class ChoreService
     private const int MaxListedChores = 200;
 
     private readonly ChorganizeDbContext _dbContext;
+    private readonly CurrentUser _currentUser;
 
-    public ChoreService(ChorganizeDbContext dbContext)
+    public ChoreService(ChorganizeDbContext dbContext, CurrentUser currentUser)
     {
         _dbContext = dbContext;
+        _currentUser = currentUser;
     }
 
     public async Task<List<ChoreResponse>> GetChores(CancellationToken cancellationToken)
     {
+        var userId = _currentUser.GetUserId();
+
         var chores = await _dbContext.Chores
+            .Where(chore => chore.UserId == userId)
             .Select(chore => new
             {
                 chore.Id,
@@ -52,6 +58,7 @@ public class ChoreService
     {
         var chore = new Chore
         {
+            UserId = _currentUser.GetUserId(),
             Name = request.Name,
             IntervalCount = request.IntervalCount,
             IntervalUnit = request.IntervalUnit
@@ -73,7 +80,11 @@ public class ChoreService
         CompleteChoreRequest request,
         CancellationToken cancellationToken)
     {
-        var chore = await _dbContext.Chores.SingleOrDefaultAsync(chore => chore.Id == choreId, cancellationToken);
+        var userId = _currentUser.GetUserId();
+
+        var chore = await _dbContext.Chores.SingleOrDefaultAsync(
+            chore => chore.Id == choreId && chore.UserId == userId,
+            cancellationToken);
         if (chore == null)
         {
             throw new HttpException(HttpStatusCode.NotFound, "The chore doesn't exist.");

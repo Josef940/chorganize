@@ -47,6 +47,7 @@ public class ChoreCompletionTests : IClassFixture<TestDatabase>
     {
         var chore = new Chore
         {
+            UserId = "test-user",
             Name = "Clean bedsheets",
             IntervalCount = 3,
             IntervalUnit = IntervalUnit.Weeks,

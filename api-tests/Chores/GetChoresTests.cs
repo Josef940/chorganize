@@ -83,10 +83,23 @@ public class GetChoresTests : IClassFixture<TestApi>, IAsyncLifetime
         Assert.Equal(200, chores.Count);
     }
 
+    [Fact]
+    public async Task Chores_of_other_users_are_not_listed()
+    {
+        var someoneElsesChore = CreateChore("Someone else's chore");
+        someoneElsesChore.UserId = "another-user";
+        await SaveChores(someoneElsesChore, CreateChore("My chore"));
+
+        var chores = await GetChores();
+
+        Assert.Equal("My chore", Assert.Single(chores).Name);
+    }
+
     private static Chore CreateChore(string name, params DateOnly[] completionDates)
     {
         return new Chore
         {
+            UserId = TestApi.UserId,
             Name = name,
             IntervalCount = 3,
             IntervalUnit = IntervalUnit.Weeks,
@@ -103,7 +116,7 @@ public class GetChoresTests : IClassFixture<TestApi>, IAsyncLifetime
 
     private async Task<List<ChoreResponse>> GetChores()
     {
-        var client = _testApi.CreateClient();
+        var client = _testApi.CreateLoggedInClient();
         var chores = await client.GetFromJsonAsync<List<ChoreResponse>>(
             "/api/chores",
             TestApi.JsonOptions,
