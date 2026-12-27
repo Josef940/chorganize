@@ -44,4 +44,26 @@ public class ChoresController : ControllerBase
         var chore = await _choreService.CreateChore(request, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, chore);
     }
+
+    [HttpPost("{choreId}/completions")]
+    [EndpointSummary("Complete a chore")]
+    [EndpointDescription(
+        "Marks a chore as done on a date and returns it with its new due date. " +
+        "An earlier date can be added to the history, but the due date always follows the latest completion.")]
+    [ProducesResponseType<ChoreResponse>(StatusCodes.Status200OK, Description = "The chore was completed.")]
+    [ProducesResponseType<ValidationProblemDetails>(
+        StatusCodes.Status400BadRequest,
+        Description = "The input is invalid. The errors field explains what is wrong with each field.")]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound, Description = "The chore doesn't exist.")]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status409Conflict,
+        Description = "The chore is already completed on this date.")]
+    public async Task<ActionResult<ChoreResponse>> CompleteChore(
+        Guid choreId,
+        CompleteChoreRequest request,
+        CancellationToken cancellationToken)
+    {
+        var chore = await _choreService.CompleteChore(choreId, request, cancellationToken);
+        return Ok(chore);
+    }
 }

@@ -27,6 +27,7 @@ The password in `.env` and in user secrets must be the same. Don't show it in th
 ## Code in general
 - Prefer simple, readable code over clever code.
 - Prefer plain, step-by-step code over compact syntax. Use a normal `if` instead of `?? throw`.
+- Never use primary constructors in C#, not even for records. Write a regular constructor for classes, and `required` properties with `init` for records.
 - Take naming seriously. Every name should make sense for this project and say what the thing is or does, using the words from the app, such as chore, todo and reminder. This applies to everything: files, classes, methods, variables, endpoints and database tables.
 - Use clear names, so the code needs few comments. Comments explain why, not what.
 - Keep methods and components small, with one clear job.

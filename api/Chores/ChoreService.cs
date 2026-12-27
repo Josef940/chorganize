@@ -1,6 +1,9 @@
+using System.Net;
 using Chorganize.Api.Database;
 using Chorganize.Api.Database.Entities;
+using Chorganize.Api.Errors;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Chorganize.Api.Chores;
 
@@ -30,13 +33,15 @@ public class ChoreService
 
         // Chores without a due date are due now. Sorting puts null first, so they end up at the top.
         return chores
-            .Select(chore => new ChoreResponse(
-                chore.Id,
-                chore.Name,
-                chore.IntervalCount,
-                chore.IntervalUnit,
-                chore.LastCompletedOn,
-                ChoreDueDate.Calculate(chore.LastCompletedOn, chore.IntervalCount, chore.IntervalUnit)))
+            .Select(chore => new ChoreResponse
+            {
+                Id = chore.Id,
+                Name = chore.Name,
+                IntervalCount = chore.IntervalCount,
+                IntervalUnit = chore.IntervalUnit,
+                LastCompletedOn = chore.LastCompletedOn,
+                DueOn = ChoreDueDate.Calculate(chore.LastCompletedOn, chore.IntervalCount, chore.IntervalUnit)
+            })
             .OrderBy(chore => chore.DueOn)
             .ThenBy(chore => chore.Name)
             .Take(MaxListedChores)
@@ -60,12 +65,59 @@ public class ChoreService
         _dbContext.Chores.Add(chore);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
-        return new ChoreResponse(
-            chore.Id,
-            chore.Name,
-            chore.IntervalCount,
-            chore.IntervalUnit,
-            request.LastCompletedOn,
-            ChoreDueDate.Calculate(request.LastCompletedOn, chore.IntervalCount, chore.IntervalUnit));
+        return CreateChoreResponse(chore, request.LastCompletedOn);
+    }
+
+    public async Task<ChoreResponse> CompleteChore(
+        Guid choreId,
+        CompleteChoreRequest request,
+        CancellationToken cancellationToken)
+    {
+        var chore = await _dbContext.Chores.SingleOrDefaultAsync(chore => chore.Id == choreId, cancellationToken);
+        if (chore == null)
+        {
+            throw new HttpException(HttpStatusCode.NotFound, "The chore doesn't exist.");
+        }
+
+        _dbContext.ChoreCompletions.Add(new ChoreCompletion { ChoreId = choreId, CompletedOn = request.CompletedOn });
+        await SaveNewCompletion(cancellationToken);
+
+        var lastCompletedOn = await _dbContext.ChoreCompletions
+            .Where(completion => completion.ChoreId == choreId)
+            .MaxAsync(completion => completion.CompletedOn, cancellationToken);
+
+        return CreateChoreResponse(chore, lastCompletedOn);
+    }
+
+    private async Task SaveNewCompletion(CancellationToken cancellationToken)
+    {
+        // The database checks for duplicates, because two simultaneous requests could both pass a check made here.
+        try
+        {
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            throw new HttpException(HttpStatusCode.Conflict, "The chore is already completed on this date.");
+        }
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException exception)
+    {
+        return exception.InnerException is PostgresException postgresException
+            && postgresException.SqlState == PostgresErrorCodes.UniqueViolation;
+    }
+
+    private static ChoreResponse CreateChoreResponse(Chore chore, DateOnly? lastCompletedOn)
+    {
+        return new ChoreResponse
+        {
+            Id = chore.Id,
+            Name = chore.Name,
+            IntervalCount = chore.IntervalCount,
+            IntervalUnit = chore.IntervalUnit,
+            LastCompletedOn = lastCompletedOn,
+            DueOn = ChoreDueDate.Calculate(lastCompletedOn, chore.IntervalCount, chore.IntervalUnit)
+        };
     }
 }
