@@ -73,17 +73,6 @@ public class GetChoresTests : IClassFixture<TestApi>, IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_list_has_at_most_200_chores()
-    {
-        var savedChores = Enumerable.Range(1, 201).Select(number => CreateChore($"Chore {number}")).ToArray();
-        await SaveChores(savedChores);
-
-        var chores = await GetChores();
-
-        Assert.Equal(200, chores.Count);
-    }
-
-    [Fact]
     public async Task Chores_of_other_users_are_not_listed()
     {
         var someoneElsesChore = CreateChore("Someone else's chore");

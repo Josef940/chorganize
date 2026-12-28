@@ -42,6 +42,16 @@ export const theme = createTheme({
       defaultProps: { disableElevation: true },
       styleOverrides: { root: { minHeight: 44, paddingInline: 20 } },
     },
+    MuiDialog: {
+      styleOverrides: {
+        // In dark mode, MUI makes dialogs gray with a background image. Without it, they look like the cards.
+        paper: ({ theme }) => ({
+          borderRadius: 20,
+          border: `1px solid ${theme.vars?.palette.divider}`,
+          backgroundImage: 'none',
+        }),
+      },
+    },
     MuiCard: {
       defaultProps: { variant: 'outlined' },
       styleOverrides: {

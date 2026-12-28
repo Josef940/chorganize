@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using Chorganize.Api.Chores;
 using Chorganize.Api.Database.Entities;
 using Chorganize.Api.Database.EntityEnums;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -10,6 +11,8 @@ namespace Chorganize.Api.Tests.Chores;
 
 public class CreateChoreTests : IClassFixture<TestApi>
 {
+    private const string ChoreJson = """{ "name": "Water plants", "intervalCount": 5, "intervalUnit": "Days" }""";
+
     private readonly TestApi _testApi;
 
     public CreateChoreTests(TestApi testApi)
@@ -103,9 +106,61 @@ public class CreateChoreTests : IClassFixture<TestApi>
         Assert.Equal(expectedStatusCode, response.StatusCode);
     }
 
-    private async Task<HttpResponseMessage> PostChore(string choreJson)
+    [Fact]
+    public async Task A_user_can_have_at_most_200_chores()
     {
-        var client = _testApi.CreateLoggedInClient();
+        const string userId = "user-with-many-chores";
+        await SaveChores(userId, 199);
+
+        var responseForLastChore = await PostChore(ChoreJson, userId);
+        var responseForOneTooMany = await PostChore(ChoreJson, userId);
+
+        Assert.Equal(HttpStatusCode.Created, responseForLastChore.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, responseForOneTooMany.StatusCode);
+        var problem = await responseForOneTooMany.Content.ReadFromJsonAsync<ProblemDetails>(
+            TestContext.Current.CancellationToken);
+        Assert.Equal("You can't have more than 200 chores.", problem?.Detail);
+        Assert.Equal(200, await CountChores(userId));
+    }
+
+    [Fact]
+    public async Task Chores_of_other_users_do_not_count_towards_the_limit()
+    {
+        await SaveChores("another-user-with-many-chores", 200);
+
+        var response = await PostChore(ChoreJson, "user-without-chores");
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    private async Task SaveChores(string userId, int count)
+    {
+        await using var dbContext = _testApi.Database.CreateDbContext();
+        for (var number = 1; number <= count; number++)
+        {
+            dbContext.Chores.Add(new Chore
+            {
+                UserId = userId,
+                Name = $"Chore {number}",
+                IntervalCount = 1,
+                IntervalUnit = IntervalUnit.Weeks
+            });
+        }
+
+        await dbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task<int> CountChores(string userId)
+    {
+        await using var dbContext = _testApi.Database.CreateDbContext();
+        return await dbContext.Chores.CountAsync(
+            chore => chore.UserId == userId,
+            TestContext.Current.CancellationToken);
+    }
+
+    private async Task<HttpResponseMessage> PostChore(string choreJson, string userId = TestApi.UserId)
+    {
+        var client = _testApi.CreateLoggedInClient(userId);
         var content = new StringContent(choreJson, System.Text.Encoding.UTF8, "application/json");
         return await client.PostAsync("/api/chores", content, TestContext.Current.CancellationToken);
     }
