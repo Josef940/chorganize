@@ -82,6 +82,45 @@ public class SessionTests : IClassFixture<TestBff>
     }
 
     [Fact]
+    public async Task Another_website_cannot_log_the_user_out()
+    {
+        // The browser leaves out the cookie when the call comes from another website.
+        var response = await Send(_browser, HttpMethod.Post, "/bff/logout", cookie: null);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/", GetLocation(response).ToString());
+        Assert.False(response.Headers.Contains("Set-Cookie"));
+    }
+
+    [Theory]
+    [InlineData("access_denied")]
+    [InlineData("server_error")]
+    public async Task A_refused_login_returns_to_the_front_page(string error)
+    {
+        var loginResponse = await _browser.GetAsync("/bff/login", TestContext.Current.CancellationToken);
+        var state = QueryHelpers.ParseQuery(GetLocation(loginResponse).Query)["state"].ToString();
+        var loginCookies = loginResponse.Headers.GetValues("Set-Cookie").Select(cookie => cookie.Split(';')[0]);
+
+        var response = await Send(
+            _browser,
+            HttpMethod.Get,
+            $"/signin-oidc?error={error}&state={Uri.EscapeDataString(state)}",
+            string.Join("; ", loginCookies));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/?loginFailed", GetLocation(response).ToString());
+    }
+
+    [Fact]
+    public async Task Returning_to_an_old_login_address_returns_to_the_front_page()
+    {
+        var response = await Send(_browser, HttpMethod.Get, "/signin-oidc?code=old&state=old", cookie: null);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/?loginFailed", GetLocation(response).ToString());
+    }
+
+    [Fact]
     public async Task A_session_is_shared_between_bff_nodes()
     {
         var anotherNode = _testBff.CreateBrowserForAnotherNode();

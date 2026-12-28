@@ -10,11 +10,6 @@ namespace Chorganize.Bff.Sessions;
 
 public class TokenRefresher
 {
-    private const string AccessTokenName = "access_token";
-    private const string RefreshTokenName = "refresh_token";
-    private const string IdTokenName = "id_token";
-    private const string ExpiresAtName = "expires_at";
-
     private static readonly TimeSpan RefreshBeforeExpiry = TimeSpan.FromMinutes(1);
 
     private readonly OpenIdConnectOptions _keycloakOptions;
@@ -28,12 +23,12 @@ public class TokenRefresher
 
     public async Task RefreshIfNeeded(CookieValidatePrincipalContext session)
     {
-        if (!IsAccessTokenAboutToExpire(session.Properties))
+        if (!SessionTokens.IsAccessTokenExpiredIn(RefreshBeforeExpiry, session.Properties))
         {
             return;
         }
 
-        var refreshToken = session.Properties.GetTokenValue(RefreshTokenName);
+        var refreshToken = session.Properties.GetTokenValue(SessionTokens.RefreshTokenName);
         if (string.IsNullOrWhiteSpace(refreshToken))
         {
             await EndSession(session);
@@ -67,16 +62,6 @@ public class TokenRefresher
         }
 
         SaveNewTokens(session, tokenResponse);
-    }
-
-    private static bool IsAccessTokenAboutToExpire(AuthenticationProperties properties)
-    {
-        var hasExpiry = DateTimeOffset.TryParse(
-            properties.GetTokenValue(ExpiresAtName),
-            CultureInfo.InvariantCulture,
-            out var expiresAt);
-
-        return !hasExpiry || expiresAt < DateTimeOffset.UtcNow.Add(RefreshBeforeExpiry);
     }
 
     private async Task<OpenIdConnectMessage> RequestNewTokens(string refreshToken, CancellationToken cancellationToken)
@@ -115,18 +100,20 @@ public class TokenRefresher
         var secondsUntilExpiry = int.Parse(tokenResponse.ExpiresIn, CultureInfo.InvariantCulture);
         var expiresAt = DateTimeOffset.UtcNow.AddSeconds(secondsUntilExpiry);
 
-        session.Properties.UpdateTokenValue(AccessTokenName, tokenResponse.AccessToken);
-        session.Properties.UpdateTokenValue(ExpiresAtName, expiresAt.ToString("o", CultureInfo.InvariantCulture));
+        session.Properties.UpdateTokenValue(SessionTokens.AccessTokenName, tokenResponse.AccessToken);
+        session.Properties.UpdateTokenValue(
+            SessionTokens.ExpiresAtName,
+            expiresAt.ToString("o", CultureInfo.InvariantCulture));
 
         // Keycloak may leave these out, and then the old ones are still the right ones.
         if (!string.IsNullOrWhiteSpace(tokenResponse.RefreshToken))
         {
-            session.Properties.UpdateTokenValue(RefreshTokenName, tokenResponse.RefreshToken);
+            session.Properties.UpdateTokenValue(SessionTokens.RefreshTokenName, tokenResponse.RefreshToken);
         }
 
         if (!string.IsNullOrWhiteSpace(tokenResponse.IdToken))
         {
-            session.Properties.UpdateTokenValue(IdTokenName, tokenResponse.IdToken);
+            session.Properties.UpdateTokenValue(SessionTokens.IdTokenName, tokenResponse.IdToken);
         }
 
         // Saves the changed session in the session store.

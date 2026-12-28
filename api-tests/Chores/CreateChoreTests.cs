@@ -65,6 +65,8 @@ public class CreateChoreTests : IClassFixture<TestApi>
     [Theory]
     [InlineData("""{ "intervalCount": 3, "intervalUnit": "Weeks" }""")]
     [InlineData("""{ "name": " ", "intervalCount": 3, "intervalUnit": "Weeks" }""")]
+    [InlineData("""{ "name": "Clean\u0000bedsheets", "intervalCount": 3, "intervalUnit": "Weeks" }""")]
+    [InlineData("""{ "name": "Clean\nbedsheets", "intervalCount": 3, "intervalUnit": "Weeks" }""")]
     [InlineData("""{ "name": "Clean bedsheets", "intervalUnit": "Weeks" }""")]
     [InlineData("""{ "name": "Clean bedsheets", "intervalCount": 0, "intervalUnit": "Weeks" }""")]
     [InlineData("""{ "name": "Clean bedsheets", "intervalCount": 366, "intervalUnit": "Weeks" }""")]

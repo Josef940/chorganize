@@ -14,6 +14,7 @@ export const english = {
     title: 'When did you last change the sheets?',
     description: 'Chorganize keeps track of the chores that are easy to forget, and shows you which ones are due.',
     continueWithGoogle: 'Continue with Google',
+    loginFailed: 'The login was not completed. Please try again.',
     exampleChores: {
       label: 'Example chores',
       bedsheets: 'Change the bedsheets',

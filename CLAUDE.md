@@ -2,9 +2,9 @@
 
 ## Structure
 - `web/` is the frontend: a separate React application, made with Vite.
-- `bff/` is the backend for frontend: a separate .NET application between `web/` and `api/`. Added together with login, not before.
+- `bff/` is the backend for frontend: a separate .NET application between `web/` and `api/`.
 - `api/` is the backend: a .NET API that only returns JSON. It never creates HTML.
-- They only communicate over HTTP. Once the BFF exists, `web/` only calls `bff/`, and `bff/` forwards the calls to `api/`.
+- They only communicate over HTTP. `web/` only calls `bff/`, and `bff/` forwards the calls to `api/`.
 - The BFF handles login with Keycloak (OIDC) and keeps the tokens on the server. The browser only gets a secure, HttpOnly session cookie, never a token.
 - The BFF keeps sessions and the keys that encrypt its cookie in Redis, never in memory, so it can run on several nodes.
 - Follow RFC 10017 (OAuth 2.0 for Browser-Based Applications) for login, sessions and the BFF: https://www.rfc-editor.org/rfc/rfc10017
