@@ -72,6 +72,7 @@ The database password and the BFF secret must be the same in `.env` and in user 
 - Calculate values while rendering instead of storing them in extra state.
 - Handle loading, error and empty states wherever data is shown.
 - Use MUI components for the user interface. Change colors and spacing in the theme, and only write custom CSS when MUI can't do it.
+- All text shown to users goes in `web/src/translations/`, in both English and Danish. Never write it directly in a component.
 - Use real buttons, links and labels, and make everything work with a keyboard.
 - Make every page work on a phone.
 

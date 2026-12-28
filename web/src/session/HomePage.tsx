@@ -1,21 +1,21 @@
-import Button from '@mui/material/Button'
+import Container from '@mui/material/Container'
 import Typography from '@mui/material/Typography'
-import type { User } from './useUser.ts'
+import { useTranslation } from 'react-i18next'
+import { getDisplayName, type User } from './useUser.ts'
 
 interface HomePageProps {
   user: User
 }
 
 export function HomePage({ user }: HomePageProps) {
+  const { t } = useTranslation()
+
   return (
-    <>
-      <Typography>Logged in as {user.name ?? user.email}</Typography>
-      {/* A real form post, because the browser has to follow the redirect to Keycloak's logout. */}
-      <form method="post" action="/bff/logout">
-        <Button type="submit" variant="outlined">
-          Log out
-        </Button>
-      </form>
-    </>
+    <Container maxWidth="sm" sx={{ paddingY: 6 }}>
+      <Typography variant="h2" component="h1" sx={{ marginBottom: 1, overflowWrap: 'anywhere' }}>
+        {t('homePage.welcome', { name: getDisplayName(user) })}
+      </Typography>
+      <Typography color="textSecondary">{t('homePage.noChoresYet')}</Typography>
+    </Container>
   )
 }

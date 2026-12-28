@@ -1,8 +1,10 @@
+import { ThemeProvider } from '@mui/material/styles'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
 import { App } from './App.tsx'
+import { theme } from './theme.ts'
 
 const loggedInUser = { name: 'Test User', email: 'test.user@example.com' }
 
@@ -10,7 +12,9 @@ function renderApp() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={queryClient}>
-      <App />
+      <ThemeProvider theme={theme} noSsr>
+        <App />
+      </ThemeProvider>
     </QueryClientProvider>,
   )
 }
@@ -38,7 +42,7 @@ test('shows the name and a logout button when the user is logged in', async () =
 
   renderApp()
 
-  expect(await screen.findByText('Logged in as Test User')).toBeInTheDocument()
+  expect(await screen.findByText('Welcome, Test User')).toBeInTheDocument()
   const logoutForm = screen.getByRole('button', { name: 'Log out' }).closest('form')
   expect(logoutForm).toHaveAttribute('action', '/bff/logout')
   expect(logoutForm).toHaveAttribute('method', 'post')
@@ -56,5 +60,31 @@ test('shows an error and lets the user try again', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.')
   await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-  expect(await screen.findByText('Logged in as Test User')).toBeInTheDocument()
+  expect(await screen.findByText('Welcome, Test User')).toBeInTheDocument()
+})
+
+test('switches between light and dark mode, and remembers the choice', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })))
+  renderApp()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
+
+  expect(document.documentElement).toHaveAttribute('data-color-scheme', 'dark')
+  expect(localStorage.getItem('mui-mode')).toBe('dark')
+
+  await userEvent.click(screen.getByRole('button', { name: 'Switch to light mode' }))
+
+  expect(document.documentElement).toHaveAttribute('data-color-scheme', 'light')
+})
+
+test('switches to Danish, and remembers the choice', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })))
+  renderApp()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Choose language' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Dansk' }))
+
+  expect(await screen.findByRole('link', { name: 'Fortsæt med Google' })).toBeInTheDocument()
+  expect(document.documentElement).toHaveAttribute('lang', 'da')
+  expect(localStorage.getItem('chorganize-language')).toBe('da')
 })

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- A simpler version of src/layout/logo.svg, because small details disappear in a browser tab. -->
+  <rect width="32" height="32" rx="8" fill="#0F766E"/>
+  <!-- Calendar -->
+  <path d="M2 11V8A3 3 0 0 1 5 5H18A3 3 0 0 1 21 8V11Z" fill="#F9735B"/>
+  <path d="M2 12H21V24A3 3 0 0 1 18 27H5A3 3 0 0 1 2 24Z" fill="#FFF"/>
+  <g fill="#86B5AB">
+    <rect x="4.3" y="14.5" width="4" height="4" rx="1"/>
+    <rect x="4.3" y="20.5" width="4" height="4" rx="1"/>
+  </g>
+  <g transform="translate(22 16.2) rotate(23.5) translate(-16 -16)">
+    <!-- Gap between the broom and the calendar -->
+    <g fill="#0F766E" stroke="#0F766E" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M16 3.6V15" stroke-width="7.4"/>
+      <path d="M11 17H21L23 28H9Z"/>
+    </g>
+    <!-- Broom -->
+    <path d="M16 3.6V16" stroke="#FFF" stroke-width="4" stroke-linecap="round"/>
+    <path d="M11.5 17H20.5L23.2 27A1.2 1.2 0 0 1 22 28.5H10A1.2 1.2 0 0 1 8.8 27Z" fill="#FBBF24"/>
+  </g>
+</svg>
