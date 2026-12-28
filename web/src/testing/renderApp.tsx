@@ -5,8 +5,6 @@ import { createQueryClient } from '../api/createQueryClient.ts'
 import { App } from '../App.tsx'
 import { theme } from '../theme.ts'
 
-export const loggedInUser = { name: 'Test User', email: 'test.user@example.com' }
-
 export function renderApp() {
   const queryClient = createQueryClient()
   // Retrying takes several seconds, so the tests see the error right away instead.

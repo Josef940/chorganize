@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { loggedInUser, renderApp } from '../testing/renderApp.tsx'
+import { renderApp } from '../testing/renderApp.tsx'
+import { getHeader, stubBff } from '../testing/stubBff.ts'
 import { i18n } from '../translations/i18n.ts'
 import type { Chore } from './useChores.ts'
 
@@ -22,27 +23,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
 })
-
-/** Answers calls like the BFF. The responses are used in order, and the last one is repeated. */
-function stubBff(responses: { chores: (() => Response)[]; completion?: () => Response }) {
-  const choresResponses = [...responses.chores]
-  const fetchStub = vi.fn(async (path: string, _options?: RequestInit) => {
-    if (path === '/bff/user') {
-      return Response.json(loggedInUser)
-    }
-    if (path === '/api/chores') {
-      const createResponse = choresResponses.length > 1 ? choresResponses.shift() : choresResponses[0]
-      return createResponse?.() ?? new Response(null, { status: 404 })
-    }
-    return responses.completion?.() ?? new Response(null, { status: 404 })
-  })
-  vi.stubGlobal('fetch', fetchStub)
-  return fetchStub
-}
-
-function getHeader(options: RequestInit | undefined, name: string) {
-  return new Headers(options?.headers).get(name)
-}
 
 test.each([
   { dueOn: '2026-12-26', expectedText: '2 days overdue' },
@@ -116,7 +96,7 @@ test('tells the user when there are no chores', async () => {
 
   renderApp()
 
-  expect(await screen.findByText("You don't have any chores yet.")).toBeInTheDocument()
+  expect(await screen.findByText("You don't have any chores yet. Add the first one.")).toBeInTheDocument()
 })
 
 test('shows an error when the chores could not be loaded, and lets the user try again', async () => {

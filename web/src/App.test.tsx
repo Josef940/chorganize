@@ -1,7 +1,8 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test, vi } from 'vitest'
-import { loggedInUser, renderApp } from './testing/renderApp.tsx'
+import { renderApp } from './testing/renderApp.tsx'
+import { loggedInUser } from './testing/stubBff.ts'
 
 test('shows a loading indicator while the user is loading', () => {
   vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))

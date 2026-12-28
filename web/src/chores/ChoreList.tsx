@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography'
 import { useTranslation } from 'react-i18next'
 import { ErrorMessage } from '../layout/ErrorMessage.tsx'
 import { LoadingIndicator } from '../layout/LoadingIndicator.tsx'
+import { AddChoreButton } from './AddChoreButton.tsx'
 import { ChoreCard } from './ChoreCard.tsx'
 import { CompleteChoreButton } from './CompleteChoreButton.tsx'
 import { getDaysUntil } from './dates.ts'
@@ -14,9 +15,15 @@ export function ChoreList() {
 
   return (
     <Container maxWidth="sm" sx={{ paddingY: { xs: 4, sm: 6 } }}>
-      <Typography variant="h2" component="h1" sx={{ marginBottom: 3 }}>
-        {t('chores.title')}
-      </Typography>
+      <Stack
+        direction="row"
+        sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1.5, marginBottom: 3 }}
+      >
+        <Typography variant="h2" component="h1">
+          {t('chores.title')}
+        </Typography>
+        <AddChoreButton />
+      </Stack>
       <Chores />
     </Container>
   )
