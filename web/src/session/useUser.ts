@@ -23,3 +23,7 @@ async function fetchUser(): Promise<User | null> {
 export function useUser() {
   return useQuery({ queryKey: ['user'], queryFn: fetchUser })
 }
+
+export function getDisplayName(user: User): string {
+  return user.name ?? user.email ?? ''
+}

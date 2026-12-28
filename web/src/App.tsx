@@ -1,46 +1,51 @@
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
-import Container from '@mui/material/Container'
 import Stack from '@mui/material/Stack'
-import Typography from '@mui/material/Typography'
+import { useTranslation } from 'react-i18next'
+import { TopBar } from './layout/TopBar.tsx'
+import { FrontPage } from './session/FrontPage.tsx'
 import { HomePage } from './session/HomePage.tsx'
-import { LoginPage } from './session/LoginPage.tsx'
 import { useUser } from './session/useUser.ts'
 
 export function App() {
+  const { data: user } = useUser()
+
   return (
-    <Container component="main" maxWidth="sm">
-      <Stack spacing={3} sx={{ alignItems: 'center', textAlign: 'center', paddingY: 8 }}>
-        <Typography variant="h3" component="h1">
-          Chorganize
-        </Typography>
+    <>
+      <TopBar user={user ?? null} />
+      <main>
         <CurrentPage />
-      </Stack>
-    </Container>
+      </main>
+    </>
   )
 }
 
 function CurrentPage() {
+  const { t } = useTranslation()
   const { data: user, isPending, isFetching, refetch } = useUser()
 
   if (isPending) {
-    return <CircularProgress aria-label="Loading" />
+    return (
+      <Stack sx={{ alignItems: 'center', paddingY: 12 }}>
+        <CircularProgress aria-label={t('loading')} />
+      </Stack>
+    )
   }
 
   if (user === undefined) {
     return (
-      <>
-        <Alert severity="error">Something went wrong. Please try again.</Alert>
+      <Stack spacing={3} sx={{ alignItems: 'center', paddingX: 2, paddingY: 12 }}>
+        <Alert severity="error">{t('error.message')}</Alert>
         <Button variant="contained" loading={isFetching} onClick={() => refetch()}>
-          Try again
+          {t('error.tryAgain')}
         </Button>
-      </>
+      </Stack>
     )
   }
 
   if (user === null) {
-    return <LoginPage />
+    return <FrontPage />
   }
 
   return <HomePage user={user} />
