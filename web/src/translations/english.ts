@@ -41,6 +41,13 @@ export const english = {
     doneToday: 'Done today',
     markAsDoneFailed: 'The chore was not marked as done. Please try again.',
   },
+  pages: {
+    label: 'Pages',
+    current: 'Page {{page}}',
+    goTo: 'Go to page {{page}}',
+    previous: 'Previous page',
+    next: 'Next page',
+  },
   addChore: {
     open: 'Add chore',
     title: 'Add a chore',
@@ -58,6 +65,7 @@ export const english = {
     lastCompletedOn: 'Last done (optional)',
     lastCompletedOnHelp: 'Leave it empty if the chore is due now.',
     lastCompletedOnInvalid: "Choose a full date that isn't in the future.",
+    limitReached: "You can't have more than {{max}} chores.",
     failed: 'The chore was not added. Please try again.',
     cancel: 'Cancel',
     save: 'Add',

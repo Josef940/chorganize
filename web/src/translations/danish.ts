@@ -43,6 +43,13 @@ export const danish: Translation = {
     doneToday: 'Gjort i dag',
     markAsDoneFailed: 'Pligten blev ikke markeret som færdig. Prøv igen.',
   },
+  pages: {
+    label: 'Sider',
+    current: 'Side {{page}}',
+    goTo: 'Gå til side {{page}}',
+    previous: 'Forrige side',
+    next: 'Næste side',
+  },
   addChore: {
     open: 'Tilføj pligt',
     title: 'Tilføj en pligt',
@@ -60,6 +67,7 @@ export const danish: Translation = {
     lastCompletedOn: 'Sidst gjort (valgfrit)',
     lastCompletedOnHelp: 'Lad feltet være tomt, hvis det er tid nu.',
     lastCompletedOnInvalid: 'Vælg en hel dato, der ikke ligger i fremtiden.',
+    limitReached: 'Du kan ikke have mere end {{max}} pligter.',
     failed: 'Pligten blev ikke tilføjet. Prøv igen.',
     cancel: 'Annuller',
     save: 'Tilføj',

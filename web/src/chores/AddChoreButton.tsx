@@ -11,7 +11,7 @@ const titleId = 'add-chore-title'
 export function AddChoreButton() {
   const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
-  const { mutate: createChore, isPending, isError, reset } = useCreateChore()
+  const { mutate: createChore, isPending, error, reset } = useCreateChore()
 
   function open() {
     // Removes the error from an earlier attempt.
@@ -36,7 +36,7 @@ export function AddChoreButton() {
         {t('addChore.open')}
       </Button>
       <Dialog open={isOpen} onClose={close} fullWidth maxWidth="xs" aria-labelledby={titleId}>
-        <AddChoreForm titleId={titleId} isSaving={isPending} hasFailed={isError} onSave={save} onCancel={close} />
+        <AddChoreForm titleId={titleId} isSaving={isPending} error={error} onSave={save} onCancel={close} />
       </Dialog>
     </>
   )

@@ -10,23 +10,25 @@ import { useRef, useState, type SubmitEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getToday } from './dates.ts'
 import type { IntervalUnit } from './useChores.ts'
-import type { NewChore } from './useCreateChore.ts'
+import { ChoreLimitReachedError, type NewChore } from './useCreateChore.ts'
 
 // The same limits as in the API.
 const maxNameLength = 100
 const maxIntervalCount = 365
+const maxChoresPerUser = 200
 
 const intervalUnits: IntervalUnit[] = ['Days', 'Weeks', 'Months']
 
 interface AddChoreFormProps {
   titleId: string
   isSaving: boolean
-  hasFailed: boolean
+  /** Why the chore could not be saved, or null if nothing went wrong. */
+  error: Error | null
   onSave: (newChore: NewChore) => void
   onCancel: () => void
 }
 
-export function AddChoreForm({ titleId, isSaving, hasFailed, onSave, onCancel }: AddChoreFormProps) {
+export function AddChoreForm({ titleId, isSaving, error, onSave, onCancel }: AddChoreFormProps) {
   const { t } = useTranslation()
   const [name, setName] = useState('')
   const [intervalCount, setIntervalCount] = useState('1')
@@ -116,7 +118,13 @@ export function AddChoreForm({ titleId, isSaving, hasFailed, onSave, onCancel }:
             inputRef={dateInput}
             slotProps={{ htmlInput: { max: today }, inputLabel: { shrink: true } }}
           />
-          {hasFailed && <Alert severity="error">{t('addChore.failed')}</Alert>}
+          {error && (
+            <Alert severity="error">
+              {error instanceof ChoreLimitReachedError
+                ? t('addChore.limitReached', { max: maxChoresPerUser })
+                : t('addChore.failed')}
+            </Alert>
+          )}
         </Stack>
       </DialogContent>
       <DialogActions sx={{ paddingX: 3, paddingBottom: 3 }}>

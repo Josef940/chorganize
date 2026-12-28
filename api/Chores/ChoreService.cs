@@ -10,7 +10,8 @@ namespace Chorganize.Api.Chores;
 
 public class ChoreService
 {
-    private const int MaxListedChores = 200;
+    // Keeps the list short enough to return all of a user's chores at once.
+    private const int MaxChoresPerUser = 200;
 
     private readonly ChorganizeDbContext _dbContext;
     private readonly CurrentUser _currentUser;
@@ -50,15 +51,22 @@ public class ChoreService
             })
             .OrderBy(chore => chore.DueOn)
             .ThenBy(chore => chore.Name)
-            .Take(MaxListedChores)
             .ToList();
     }
 
     public async Task<ChoreResponse> CreateChore(CreateChoreRequest request, CancellationToken cancellationToken)
     {
+        var userId = _currentUser.GetUserId();
+
+        var choreCount = await _dbContext.Chores.CountAsync(chore => chore.UserId == userId, cancellationToken);
+        if (choreCount >= MaxChoresPerUser)
+        {
+            throw new HttpException(HttpStatusCode.Conflict, $"You can't have more than {MaxChoresPerUser} chores.");
+        }
+
         var chore = new Chore
         {
-            UserId = _currentUser.GetUserId(),
+            UserId = userId,
             Name = request.Name,
             IntervalCount = request.IntervalCount,
             IntervalUnit = request.IntervalUnit

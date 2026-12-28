@@ -113,6 +113,17 @@ test('keeps the form and what the user wrote when saving fails', async () => {
   expect(form.getByLabelText('Name')).toHaveValue('Clean the oven')
 })
 
+test('explains that the user has too many chores', async () => {
+  stubBff({ chores: [() => Response.json([])], creation: () => new Response(null, { status: 409 }) })
+  renderApp()
+
+  const form = await openForm()
+  await userEvent.type(form.getByLabelText('Name'), 'Clean the oven')
+  await userEvent.click(form.getByRole('button', { name: 'Add' }))
+
+  expect(await form.findByRole('alert')).toHaveTextContent("You can't have more than 200 chores.")
+})
+
 test('the form is empty again after it was cancelled', async () => {
   stubBff({ chores: [() => Response.json([])] })
   renderApp()

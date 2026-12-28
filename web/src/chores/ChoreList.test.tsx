@@ -139,3 +139,54 @@ test('shows the chores in Danish', async () => {
   expect(screen.getByText('2 dage over tid')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Færdig: Change the bedsheets' })).toBeInTheDocument()
 })
+
+function createChores(count: number): Chore[] {
+  return Array.from({ length: count }, (_, index) => ({
+    ...bedsheets,
+    id: `chore-${index + 1}`,
+    name: `Chore ${index + 1}`,
+  }))
+}
+
+function getChoreNames() {
+  return screen.getAllByText(/^Chore \d+$/).map((name) => name.textContent)
+}
+
+test('shows 12 chores on each page', async () => {
+  stubBff({ chores: [() => Response.json(createChores(25))] })
+  renderApp()
+
+  expect(await screen.findByText('Chore 1')).toBeInTheDocument()
+  expect(getChoreNames()).toHaveLength(12)
+
+  await userEvent.click(screen.getByRole('button', { name: 'Next page' }))
+  expect(getChoreNames()[0]).toBe('Chore 13')
+  expect(getChoreNames()).toHaveLength(12)
+  expect(window.scrollTo).toHaveBeenCalledWith({ top: 0 })
+
+  await userEvent.click(screen.getByRole('button', { name: 'Go to page 3' }))
+  expect(getChoreNames()).toEqual(['Chore 25'])
+  expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
+})
+
+test('shows no page numbers when all chores fit on one page', async () => {
+  stubBff({ chores: [() => Response.json(createChores(12))] })
+  renderApp()
+
+  expect(await screen.findByText('Chore 12')).toBeInTheDocument()
+  expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument()
+})
+
+test('shows the last page when the page the user was on no longer exists', async () => {
+  stubBff({
+    chores: [() => Response.json(createChores(13)), () => Response.json(createChores(12))],
+    completion: () => Response.json(bedsheets),
+  })
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Go to page 2' }))
+
+  await userEvent.click(screen.getByRole('button', { name: 'Done: Chore 13' }))
+
+  expect(await screen.findByText('Chore 1')).toBeInTheDocument()
+  expect(getChoreNames()).toHaveLength(12)
+})

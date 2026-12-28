@@ -10,12 +10,19 @@ export interface NewChore {
   lastCompletedOn: string | null
 }
 
+/** The user can't add more chores. */
+export class ChoreLimitReachedError extends Error {}
+
 async function createChore(newChore: NewChore): Promise<void> {
   const response = await callApi('/api/chores', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(newChore),
   })
+
+  if (response.status === 409) {
+    throw new ChoreLimitReachedError()
+  }
 
   if (!response.ok) {
     throw new Error(`Creating the chore failed with status ${response.status}.`)
