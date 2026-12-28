@@ -17,7 +17,12 @@ public class SessionController : ControllerBase
     [HttpGet("login")]
     public IActionResult Login()
     {
-        var properties = new AuthenticationProperties { RedirectUri = WebAppPath };
+        var properties = new AuthenticationProperties
+        {
+            RedirectUri = WebAppPath,
+            // Keeps the user logged in when the browser is closed.
+            IsPersistent = true
+        };
         return Challenge(properties, OpenIdConnectDefaults.AuthenticationScheme);
     }
 

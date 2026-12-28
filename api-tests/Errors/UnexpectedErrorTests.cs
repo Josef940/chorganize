@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -18,9 +19,15 @@ public class UnexpectedErrorTests
             builder.UseEnvironment("Testing");
             // Nothing listens on port 1, so every database call fails.
             builder.UseSetting("ConnectionStrings:ChorganizeDatabase", $"Host={DatabaseAddress};Port=1;Database=unreachable");
+            TestKeycloak.UseInApi(builder);
         });
 
-        var response = await apiWithoutDatabase.CreateClient().GetAsync(
+        var client = apiWithoutDatabase.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            TestKeycloak.CreateAccessToken("test-user"));
+
+        var response = await client.GetAsync(
             "/api/chores",
             TestContext.Current.CancellationToken);
 

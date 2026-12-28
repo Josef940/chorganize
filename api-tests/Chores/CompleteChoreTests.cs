@@ -77,6 +77,18 @@ public class CompleteChoreTests : IClassFixture<TestApi>
         await AssertProblem(response, "The chore doesn't exist.");
     }
 
+    [Fact]
+    public async Task Completing_someone_elses_chore_returns_not_found()
+    {
+        var choreId = await SaveChoreCompletedOn(new DateOnly(2026, 11, 1), "another-user");
+
+        var response = await CompleteChore(choreId, new DateOnly(2026, 12, 20));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        await AssertProblem(response, "The chore doesn't exist.");
+        Assert.Equal(1, await CountCompletions(choreId));
+    }
+
     [Theory]
     [InlineData("{}")]
     [InlineData("""{ "completedOn": "yesterday" }""")]
@@ -91,10 +103,11 @@ public class CompleteChoreTests : IClassFixture<TestApi>
         Assert.Equal(1, await CountCompletions(choreId));
     }
 
-    private async Task<Guid> SaveChoreCompletedOn(DateOnly completedOn)
+    private async Task<Guid> SaveChoreCompletedOn(DateOnly completedOn, string userId = TestApi.UserId)
     {
         var chore = new Chore
         {
+            UserId = userId,
             Name = "Clean bedsheets",
             IntervalCount = 3,
             IntervalUnit = IntervalUnit.Weeks,
@@ -115,7 +128,7 @@ public class CompleteChoreTests : IClassFixture<TestApi>
 
     private async Task<HttpResponseMessage> PostCompletion(Guid choreId, string completionJson)
     {
-        var client = _testApi.CreateClient();
+        var client = _testApi.CreateLoggedInClient();
         var content = new StringContent(completionJson, Encoding.UTF8, "application/json");
         return await client.PostAsync(
             $"/api/chores/{choreId}/completions",

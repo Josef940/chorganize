@@ -4,6 +4,8 @@
   "enabled": true,
   "registrationAllowed": false,
   "resetPasswordAllowed": false,
+  "ssoSessionIdleTimeout": 1209600,
+  "ssoSessionMaxLifespan": 7776000,
   "browserFlow": "google login",
   "firstBrokerLoginFlow": "first google login",
   "authenticationFlows": [
@@ -67,7 +69,19 @@
       "attributes": {
         "pkce.code.challenge.method": "S256",
         "post.logout.redirect.uris": "https://localhost:7100/signout-callback-oidc"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "access tokens are meant for the api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "chorganize-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
     }
   ],
   "identityProviders": [
