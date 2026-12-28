@@ -1,3 +1,4 @@
+import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Container from '@mui/material/Container'
@@ -9,6 +10,8 @@ import { GoogleIcon } from './GoogleIcon.tsx'
 
 export function FrontPage() {
   const { t } = useTranslation()
+  // The BFF adds this to the address when the login was refused or interrupted.
+  const hasLoginFailed = new URLSearchParams(window.location.search).has('loginFailed')
 
   return (
     <Container maxWidth="lg">
@@ -27,6 +30,7 @@ export function FrontPage() {
           <Typography color="textSecondary" sx={{ fontSize: 19, lineHeight: 1.6, maxWidth: 460 }}>
             {t('frontPage.description')}
           </Typography>
+          {hasLoginFailed && <Alert severity="error">{t('frontPage.loginFailed')}</Alert>}
           <Button
             variant="contained"
             size="large"

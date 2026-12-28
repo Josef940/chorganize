@@ -40,6 +40,16 @@ public class ExceptionHandler : IExceptionHandler
             };
         }
 
+        // The server couldn't read the request, for example because it's too large.
+        if (exception is BadHttpRequestException badRequestException)
+        {
+            return new ProblemDetails
+            {
+                Status = badRequestException.StatusCode,
+                Detail = "The request couldn't be read."
+            };
+        }
+
         _logger.LogError(exception, "An unexpected error occurred.");
 
         return new ProblemDetails

@@ -29,6 +29,13 @@ public class SessionController : ControllerBase
     [HttpPost("logout")]
     public IActionResult Logout()
     {
+        // The browser doesn't send the cookie when another website makes this call. Signing out anyway would delete the
+        // cookie, so other websites could log the user out.
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            return LocalRedirect(WebAppPath);
+        }
+
         var properties = new AuthenticationProperties { RedirectUri = WebAppPath };
         return SignOut(
             properties,

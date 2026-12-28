@@ -67,6 +67,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.Scope.Add("email");
         options.MapInboundClaims = false;
         options.SaveTokens = true;
+        options.Events = new LoginFailureEvents();
     });
 
 // Without a session store, the tokens would be saved inside the cookie and sent to the browser.

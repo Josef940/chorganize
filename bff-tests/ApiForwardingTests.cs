@@ -8,6 +8,7 @@ public class ApiForwardingTests : IClassFixture<TestBff>
 {
     private static readonly TimeSpan LongLifetime = TimeSpan.FromMinutes(5);
     private static readonly TimeSpan AlmostExpired = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan AlreadyExpired = TimeSpan.FromSeconds(-10);
 
     private readonly TestBff _testBff;
     private readonly HttpClient _browser;
@@ -89,6 +90,20 @@ public class ApiForwardingTests : IClassFixture<TestBff>
         var receivedCall = await ReadReceivedCall(await CallApi(cookie));
 
         Assert.Equal($"Bearer {TestBff.AccessTokenFromLogin}", receivedCall.Authorization);
+    }
+
+    [Fact]
+    public async Task The_api_is_unavailable_but_the_user_stays_logged_in_when_the_token_expired_while_keycloak_is_down()
+    {
+        var cookie = await LogIn(AlreadyExpired, TestTokenEndpoint.RefreshTokenWhileKeycloakIsDown);
+
+        var apiResponse = await CallApi(cookie);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, apiResponse.StatusCode);
+
+        var userRequest = new HttpRequestMessage(HttpMethod.Get, "/bff/user");
+        userRequest.Headers.Add("Cookie", cookie);
+        var userResponse = await _browser.SendAsync(userRequest, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, userResponse.StatusCode);
     }
 
     private Task<string> LogIn(TimeSpan accessTokenLifetime, string refreshToken)

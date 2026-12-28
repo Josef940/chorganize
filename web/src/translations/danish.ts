@@ -16,6 +16,7 @@ export const danish: Translation = {
     title: 'Hvornår skiftede du sidst sengetøj?',
     description: 'Chorganize holder styr på de pligter, der er lette at glemme, og viser dig, hvornår det er tid igen.',
     continueWithGoogle: 'Fortsæt med Google',
+    loginFailed: 'Du blev ikke logget ind. Prøv igen.',
     exampleChores: {
       label: 'Eksempler på pligter',
       bedsheets: 'Skift sengetøj',

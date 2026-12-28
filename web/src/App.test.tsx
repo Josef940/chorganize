@@ -22,6 +22,16 @@ test('shows the Google login when nobody is logged in', async () => {
   expect(screen.queryByRole('button', { name: 'Log out' })).not.toBeInTheDocument()
 })
 
+test('explains that the login was not completed', async () => {
+  window.history.replaceState(null, '', '/?loginFailed')
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })))
+
+  renderApp()
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('The login was not completed. Please try again.')
+  expect(screen.getByRole('link', { name: 'Continue with Google' })).toBeInTheDocument()
+})
+
 test('shows the name and a logout button when the user is logged in', async () => {
   vi.stubGlobal('fetch', vi.fn(async (path) => Response.json(path === '/bff/user' ? loggedInUser : [])))
 
