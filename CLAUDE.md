@@ -1,12 +1,13 @@
 # Chorganize
 
-`chorganize-description.md` describes what the app does. `next-steps.md` lists what is left to build.
+`chorganize-description.md` describes what the app does. `next-steps.md` lists what is left to build. The git history shows what has been built.
 
 ## Keep these files updated
 - When we make a decision that a new session needs to know, add it to `CLAUDE.md` in the same branch, without waiting for me to ask. Tell me what you added.
 - Correct or remove rules that are no longer true. Keep the rules short, and don't repeat what the code already shows.
 - Update `chorganize-description.md` when we change what the app should do.
-- Read `next-steps.md` before suggesting what to do next. Remove steps when they are done, and add new ones that we agree on.
+- Read `next-steps.md` before suggesting what to do next. Add new steps when we agree on them.
+- When a step is done, remove it from `next-steps.md` in the same branch, without waiting for me to ask.
 
 ## Structure
 - `web/` is the frontend: a separate React application, made with Vite.
