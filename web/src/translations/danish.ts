@@ -42,7 +42,15 @@ export const danish: Translation = {
     done: 'Færdig',
     markAsDone: 'Færdig: {{name}}',
     doneToday: 'Gjort i dag',
+    undoChore: 'Fortryd: {{name}}',
     markAsDoneFailed: 'Pligten blev ikke markeret som færdig. Prøv igen.',
+  },
+  messages: {
+    completed_one: '{{name}} er gjort. Næste gang i morgen.',
+    completed_other: '{{name}} er gjort. Næste gang om {{count}} dage.',
+    added: '{{name}} blev tilføjet.',
+    undoFailed: 'Pligten er stadig markeret som gjort. Prøv igen.',
+    undo: 'Fortryd',
   },
   pages: {
     label: 'Sider',

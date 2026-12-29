@@ -8,10 +8,14 @@ import { useCreateChore, type NewChore } from './useCreateChore.ts'
 
 const titleId = 'add-chore-title'
 
-export function AddChoreButton() {
+interface AddChoreButtonProps {
+  onAdded: (name: string) => void
+}
+
+export function AddChoreButton({ onAdded }: AddChoreButtonProps) {
   const { t } = useTranslation()
   const [isOpen, setIsOpen] = useState(false)
-  const { mutate: createChore, isPending, error, reset } = useCreateChore()
+  const { mutate: createChore, isPending, error, reset } = useCreateChore(onAdded)
 
   function open() {
     // Removes the error from an earlier attempt.

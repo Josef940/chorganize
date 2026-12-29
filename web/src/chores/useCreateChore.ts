@@ -29,11 +29,15 @@ async function createChore(newChore: NewChore): Promise<void> {
   }
 }
 
-export function useCreateChore() {
+/** onCreated is called with the name of the chore, before the list has been updated. */
+export function useCreateChore(onCreated: (name: string) => void) {
   const queryClient = useQueryClient()
 
   return useMutation({
     mutationFn: createChore,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: choresQueryKey }),
+    onSuccess: (_, newChore) => {
+      onCreated(newChore.name)
+      return queryClient.invalidateQueries({ queryKey: choresQueryKey })
+    },
   })
 }

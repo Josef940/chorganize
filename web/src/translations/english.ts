@@ -40,7 +40,15 @@ export const english = {
     done: 'Done',
     markAsDone: 'Done: {{name}}',
     doneToday: 'Done today',
+    undoChore: 'Undo: {{name}}',
     markAsDoneFailed: 'The chore was not marked as done. Please try again.',
+  },
+  messages: {
+    completed_one: '{{name}} is done. Next time tomorrow.',
+    completed_other: '{{name}} is done. Next time in {{count}} days.',
+    added: '{{name}} was added.',
+    undoFailed: 'The chore is still marked as done. Please try again.',
+    undo: 'Undo',
   },
   pages: {
     label: 'Pages',

@@ -7,15 +7,29 @@ import { ErrorMessage } from '../layout/ErrorMessage.tsx'
 import { LoadingIndicator } from '../layout/LoadingIndicator.tsx'
 import { AddChoreButton } from './AddChoreButton.tsx'
 import { ChoreCard } from './ChoreCard.tsx'
+import { ChoreMessage } from './ChoreMessage.tsx'
 import { CompleteChoreButton } from './CompleteChoreButton.tsx'
 import { getDaysUntil } from './dates.ts'
 import { PageNavigation } from './PageNavigation.tsx'
-import { useChores } from './useChores.ts'
+import { useChoreMessage } from './useChoreMessage.ts'
+import { useChores, type Chore } from './useChores.ts'
+import { useUndoCompletion, type Completion } from './useUndoCompletion.ts'
 
 const choresPerPage = 12
 
 export function ChoreList() {
   const { t } = useTranslation()
+  const { shownMessage, showMessage, closeMessage } = useChoreMessage()
+  const { mutate: undoCompletion, isPending: isUndoing } = useUndoCompletion({
+    onUndone: closeMessage,
+    onFailed: () => showMessage({ type: 'undoFailed' }),
+  })
+
+  function showCompletedMessage({ id, name, lastCompletedOn, dueOn }: Chore) {
+    if (lastCompletedOn !== null && dueOn !== null) {
+      showMessage({ type: 'completed', name, dueOn, completion: { choreId: id, completedOn: lastCompletedOn } })
+    }
+  }
 
   return (
     <Container maxWidth="sm" sx={{ paddingY: { xs: 4, sm: 6 } }}>
@@ -26,14 +40,30 @@ export function ChoreList() {
         <Typography variant="h2" component="h1">
           {t('chores.title')}
         </Typography>
-        <AddChoreButton />
+        <AddChoreButton onAdded={(name) => showMessage({ type: 'added', name })} />
       </Stack>
-      <Chores />
+      <Chores isUndoing={isUndoing} onCompleted={showCompletedMessage} onUndo={undoCompletion} />
+      {shownMessage && (
+        <ChoreMessage
+          key={shownMessage.id}
+          message={shownMessage.message}
+          isOpen={shownMessage.isOpen}
+          isUndoing={isUndoing}
+          onUndo={undoCompletion}
+          onClose={closeMessage}
+        />
+      )}
     </Container>
   )
 }
 
-function Chores() {
+interface ChoresProps {
+  isUndoing: boolean
+  onCompleted: (completedChore: Chore) => void
+  onUndo: (completion: Completion) => void
+}
+
+function Chores({ isUndoing, onCompleted, onUndo }: ChoresProps) {
   const { t } = useTranslation()
   const { data: chores, isPending, isFetching, refetch } = useChores()
   const [chosenPage, setChosenPage] = useState(1)
@@ -72,7 +102,7 @@ function Chores() {
             intervalUnit={chore.intervalUnit}
             daysUntilDue={chore.dueOn === null ? null : getDaysUntil(chore.dueOn)}
           >
-            <CompleteChoreButton chore={chore} />
+            <CompleteChoreButton chore={chore} isUndoing={isUndoing} onCompleted={onCompleted} onUndo={onUndo} />
           </ChoreCard>
         ))}
       </Stack>
