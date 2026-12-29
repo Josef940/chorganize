@@ -69,4 +69,25 @@ public class ChoresController : ControllerBase
         var chore = await _choreService.CompleteChore(choreId, request, cancellationToken);
         return Ok(chore);
     }
+
+    [HttpDelete("{choreId}/completions/{completedOn}")]
+    [EndpointSummary("Undo a completion")]
+    [EndpointDescription(
+        "Removes the completion on a date, such as 2026-12-28. " +
+        "The due date follows the latest completion that is left, or the chore is due now if there are none.")]
+    [ProducesResponseType(StatusCodes.Status204NoContent, Description = "The completion was removed.")]
+    [ProducesResponseType<ValidationProblemDetails>(
+        StatusCodes.Status400BadRequest,
+        Description = "The input is invalid. The errors field explains what is wrong with each field.")]
+    [ProducesResponseType<ProblemDetails>(
+        StatusCodes.Status404NotFound,
+        Description = "The chore isn't completed on this date, doesn't exist, or belongs to someone else.")]
+    public async Task<IActionResult> UndoCompletion(
+        Guid choreId,
+        DateOnly completedOn,
+        CancellationToken cancellationToken)
+    {
+        await _choreService.UndoCompletion(choreId, completedOn, cancellationToken);
+        return NoContent();
+    }
 }

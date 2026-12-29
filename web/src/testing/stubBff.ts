@@ -7,10 +7,11 @@ interface BffResponses {
   chores: (() => Response)[]
   creation?: () => Response
   completion?: () => Response
+  undo?: () => Response
 }
 
 /** Answers calls like the BFF does for a user who is logged in. */
-export function stubBff({ chores, creation, completion }: BffResponses) {
+export function stubBff({ chores, creation, completion, undo }: BffResponses) {
   const choresResponses = [...chores]
   const notFound = () => new Response(null, { status: 404 })
 
@@ -24,6 +25,9 @@ export function stubBff({ chores, creation, completion }: BffResponses) {
     if (path === '/api/chores') {
       const createResponse = choresResponses.length > 1 ? choresResponses.shift() : choresResponses[0]
       return (createResponse ?? notFound)()
+    }
+    if (options?.method === 'DELETE') {
+      return (undo ?? notFound)()
     }
     return (completion ?? notFound)()
   })

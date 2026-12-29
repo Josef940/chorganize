@@ -108,6 +108,23 @@ public class ChoreService
         return CreateChoreResponse(chore, lastCompletedOn);
     }
 
+    public async Task UndoCompletion(Guid choreId, DateOnly completedOn, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.GetUserId();
+
+        // Deletes directly in the database, so nothing goes wrong when two simultaneous requests undo the same completion.
+        var deletedCount = await _dbContext.ChoreCompletions
+            .Where(completion => completion.ChoreId == choreId && completion.CompletedOn == completedOn)
+            .Where(completion => _dbContext.Chores.Any(
+                chore => chore.Id == completion.ChoreId && chore.UserId == userId))
+            .ExecuteDeleteAsync(cancellationToken);
+
+        if (deletedCount == 0)
+        {
+            throw new HttpException(HttpStatusCode.NotFound, "The chore isn't completed on this date.");
+        }
+    }
+
     private async Task SaveNewCompletion(CancellationToken cancellationToken)
     {
         // The database checks for duplicates, because two simultaneous requests could both pass a check made here.

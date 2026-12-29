@@ -25,6 +25,7 @@ public class AccessTokenTests : IClassFixture<TestApi>
     [InlineData("GET", "/api/chores")]
     [InlineData("POST", "/api/chores")]
     [InlineData("POST", "/api/chores/0199a1b2-0000-7000-8000-000000000000/completions")]
+    [InlineData("DELETE", "/api/chores/0199a1b2-0000-7000-8000-000000000000/completions/2026-12-20")]
     public async Task Chores_require_a_token(string method, string path)
     {
         var request = new HttpRequestMessage(new HttpMethod(method), path);

@@ -49,6 +49,7 @@ test('adds a chore, closes the form and shows the chore in the list', async () =
 
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   expect(screen.getByText('Water the plants')).toBeInTheDocument()
+  expect(screen.getByRole('alert')).toHaveTextContent('Water the plants was added.')
 
   const options = findCreation(fetchStub)?.[1]
   expect(JSON.parse(String(options?.body))).toEqual({
