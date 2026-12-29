@@ -1,11 +1,21 @@
 # Chorganize
 
+`chorganize-description.md` describes what the app does. `next-steps.md` lists what is left to build.
+
+## Keep these files updated
+- When we make a decision that a new session needs to know, add it to `CLAUDE.md` in the same branch, without waiting for me to ask. Tell me what you added.
+- Correct or remove rules that are no longer true. Keep the rules short, and don't repeat what the code already shows.
+- Update `chorganize-description.md` when we change what the app should do.
+- Read `next-steps.md` before suggesting what to do next. Remove steps when they are done, and add new ones that we agree on.
+
 ## Structure
 - `web/` is the frontend: a separate React application, made with Vite.
 - `bff/` is the backend for frontend: a separate .NET application between `web/` and `api/`.
 - `api/` is the backend: a .NET API that only returns JSON. It never creates HTML.
 - They only communicate over HTTP. `web/` only calls `bff/`, and `bff/` forwards the calls to `api/`.
 - The BFF handles login with Keycloak (OIDC) and keeps the tokens on the server. The browser only gets a secure, HttpOnly session cookie, never a token.
+- Users can only log in with Google, through Keycloak. There are no passwords in the app.
+- The browser sends the `X-Csrf` header with every call to `/api`, and the BFF rejects calls without it.
 - The BFF keeps sessions and the keys that encrypt its cookie in Redis, never in memory, so it can run on several nodes.
 - Follow RFC 10017 (OAuth 2.0 for Browser-Based Applications) for login, sessions and the BFF: https://www.rfc-editor.org/rfc/rfc10017
 - The BFF contains no business rules. The API validates the access token itself on every call, and checks that users only reach their own data.
@@ -24,8 +34,19 @@ The passwords are not in git, so set them up once per computer. If the API says 
 
 The database password and the BFF secret must be the same in `.env` and in user secrets. Don't show passwords or secrets in the chat.
 
+Never recreate Keycloak's data (the `keycloak-data` volume) without asking. Users would get new IDs and lose their chores.
+
+## Run the app
+Start each part in its own terminal, after `docker compose up -d --wait`, and open https://localhost:7100.
+- `api/`: `dotnet run`. The API's Scalar page is http://localhost:5048/scalar
+- `bff/`: `dotnet run`. The BFF's Scalar page is https://localhost:7100/scalar, and its calls use your login.
+- `web/`: `npm run dev`. Always open the app through the BFF, not through Vite's own address.
+
 ## How we work
 - Do one small step at a time, then stop so I can look at it.
+- Show me a short design before building something new, and wait for my approval. For user interface changes, offer a visual preview first.
+- Use a new branch for each step. Ask before committing. I push and merge the pull requests in GitHub myself.
+- Keep answers short, and leave out details I haven't asked about.
 - Don't add anything I haven't asked for. Suggest it instead.
 - Write complete code, with no exercises for me.
 - Ask before installing or changing anything outside this project.
@@ -35,6 +56,7 @@ The database password and the BFF secret must be the same in `.env` and in user 
 - Prefer plain, step-by-step code over compact syntax. Use a normal `if` instead of `?? throw`.
 - Never use primary constructors in C#, not even for records. Write a regular constructor for classes, and `required` properties with `init` for records.
 - Take naming seriously. Every name should make sense for this project and say what the thing is or does, using the words from the app, such as chore, todo and reminder. This applies to everything: files, classes, methods, variables, endpoints and database tables.
+- Don't name a class after a product when it isn't tied to it: `SessionStore`, not `RedisSessionStore`.
 - Use clear names, so the code needs few comments. Comments explain why, not what.
 - Keep methods and components small, with one clear job.
 - Don't add abstractions "for later". Wait until something needs them.
@@ -44,7 +66,7 @@ The database password and the BFF secret must be the same in `.env` and in user 
 ## Backend
 - .NET 10 with controllers. Never use minimal APIs.
 - Keep Microsoft and EF Core packages on version 10.x.
-- Use the built-in OpenAPI support with Scalar for API documentation, only in development. Never use Swashbuckle or Swagger UI.
+- Use the built-in OpenAPI support with Scalar for API documentation in both the API and the BFF, only in development. Describe every endpoint and its responses. Never use Swashbuckle or Swagger UI.
 - Use controller → service → database, without repositories.
 - Controllers only handle HTTP: they call one service method and return the result.
 - Services contain the business rules, use the DbContext directly, and build the DTOs.
@@ -54,6 +76,13 @@ The database password and the BFF secret must be the same in `.env` and in user 
 - Fetch only the data that's needed, and limit the length of lists.
 - Change the database only through EF Core migrations.
 - Fix nullable warnings properly. Don't silence them with `!`.
+
+### Data
+- Our own IDs are GUIDs, created as version 7 by the database package. `UserId` is a string, because it comes from Keycloak and may not be a GUID.
+- Use `DateOnly` for dates without a time, such as when a chore was completed. The browser sends the user's own date.
+- Every query is filtered by `UserId`. Return 404 for something that belongs to someone else, as if it doesn't exist.
+- Keep every completion as history, with at most one per chore per day. Calculate the due date from the latest one instead of saving it.
+- Enums used by entities go in `Database/EntityEnums/`, and are saved as text.
 
 ### Saving
 - Services save their own changes: call `SaveChangesAsync` once, at the end of the public method. Controllers never save.
